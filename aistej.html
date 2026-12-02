@@ -399,9 +399,25 @@
     const safari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
     const f = safari ? 'ort-wasm-simd-threaded' : 'ort-wasm-simd-threaded.asyncify';
     const wasm = env.backends && env.backends.onnx && env.backends.onnx.wasm;
-    if (wasm) wasm.wasmPaths = { mjs: abs(a.wasmDir + f + '.mjs'), wasm: abs(a.wasmDir + f + '.wasm') };
+    if (wasm && a.wasmDir) wasm.wasmPaths = { mjs: abs(a.wasmDir + f + '.mjs'), wasm: abs(a.wasmDir + f + '.wasm') };
     AI.lib = lib;
     return lib;
+  }
+
+  // Pastikan file model benar-benar ada di server sebelum dimuat, supaya galatnya jelas.
+  // (Situs statis sering menjawab 404 atau halaman HTML untuk file yang belum ter-deploy.)
+  const DT_SUFFIX = { fp32: '', fp16: '_fp16', q8: '_quantized', int8: '_int8', uint8: '_uint8', q4: '_q4', q4f16: '_q4f16', bnb4: '_bnb4' };
+  async function checkModel(repo, dtype) {
+    const base = String(AI.a.modelsPath).replace(/\/*$/, '/') + repo + '/';
+    const files = ['config.json', 'tokenizer.json', 'onnx/model' + (DT_SUFFIX[dtype] || '') + '.onnx'];
+    for (const f of files) {
+      let res;
+      try { res = await fetch(base + f, { method: 'HEAD', cache: 'no-cache' }); }
+      catch (e) { throw new Error('tidak bisa menghubungi server untuk ' + base + f); }
+      if (!res.ok || /text\/html/i.test(res.headers.get('content-type') || '')) {
+        throw new Error('file model tidak ada di server: ' + base + f + ' (HTTP ' + res.status + '). Model belum ikut ter-deploy.');
+      }
+    }
   }
 
   function setBtn(which, state, text) {
@@ -423,7 +439,7 @@
     console.error(e);
     setBtn(which, 'err', 'Gagal');
     $('ainote').textContent = 'Gagal memuat ' + (which === 'emb' ? 'pencarian makna' : 'model obrolan') + ': ' +
-      String(e && e.message || e).slice(0, 140) + ' (periksa file di ' + AI.a.modelsPath + ' dan /vendor/, lihat setup-ai.mjs)';
+      String(e && e.message || e).slice(0, 300);
   }
   function refreshAi() {
     const upd = (which, loaded, use, loading) => {
@@ -445,7 +461,9 @@
     AI.loadingEmb = true; $('ainote').textContent = '';
     try {
       setBtn('emb', 'load', 'Memuat 0%');
-      const lib = await loadLib(), a = AI.a;
+      const a = AI.a;
+      await checkModel(a.embed, a.embedDtype);
+      const lib = await loadLib();
       const ext = await lib.pipeline('feature-extraction', a.embed, { dtype: a.embedDtype, progress_callback: progressTo('emb', 'Memuat') });
       const texts = chunks.map(c => 'passage: ' + c.p.title + '. ' + c.text);
       const key = 'emb:' + a.embed + ':' + a.embedDtype + ':' + hashStr(texts.join('\n'));
@@ -475,7 +493,9 @@
     AI.loadingGen = true; $('ainote').textContent = '';
     try {
       setBtn('gen', 'load', 'Memuat 0%');
-      const lib = await loadLib(), a = AI.a;
+      const a = AI.a;
+      await checkModel(a.llm, a.llmDtype);
+      const lib = await loadLib();
       const mk = device => lib.pipeline('text-generation', a.llm, { dtype: a.llmDtype, device, progress_callback: progressTo('gen', 'Memuat') });
       try { AI.gen = await mk(navigator.gpu ? 'webgpu' : 'wasm'); }
       catch (e) { if (!navigator.gpu) throw e; console.warn('WebGPU gagal, memakai WASM', e); AI.gen = await mk('wasm'); }
