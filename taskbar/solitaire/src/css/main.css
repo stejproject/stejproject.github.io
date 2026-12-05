@@ -31,13 +31,16 @@
     --foundation-bg: #b1b1a0;
     --waste-bg: #9a88a0;
 
-    --bright-red-color: #FF4500;
+    --bright-red-color: #ffc2ad;    /* dulu #FF4500: ~2,2:1 */
     --electric-blue-color: #7DF9FF;
 
     --score-increase-color: #7DF9FF;
-    --score-decrease-color: #FF4500;
+    --score-decrease-color: #ffc2ad;
 
-    --scored-game-color: #8c1d88;
+    --scored-game-color: #f3d6ff;   /* dulu #8c1d88: ~1,1:1 di atas hijau */
+
+    /* Ukuran kartu menskala dengan lebar layar (dulu tetap 19.5px) */
+    --card-size: clamp(10px, 4vw, 22px);
 
 }
 
@@ -50,12 +53,18 @@ html {
 
 button {
     background-color: var(--icon-base);
-    border: 0.5vmin solid var(--icon-stroke);
-    border-radius: 1vmin;
-    outline: none;
-    padding: 1vmin 3vmin;
+    border: 2px solid var(--icon-stroke);
+    border-radius: 8px;
+    padding: 8px 16px;
+    min-height: 44px;
     color: var(--icon-stroke);
     margin-left: 5px;
+}
+
+button:focus-visible,
+.icon:focus-visible {
+    outline: 3px solid var(--icon-highlight);
+    outline-offset: 2px;
 }
 
 button:hover {
@@ -91,6 +100,7 @@ button:active {
 
 body {
     height: 100vh;
+    height: 100dvh;
     margin: 0;
     display: flex;
     justify-content: center;
@@ -109,7 +119,10 @@ body {
     background-color: var(--classic-green-bg);
     background-image: linear-gradient(var(--classic-green-bg), var(--light-green));
     height: 100vh;
+    height: 100dvh;
     width: 100vw;
+    overflow-x: hidden;
+    overflow-y: auto;
 }
 
 @media screen and (min-width:1200px) {
@@ -120,6 +133,10 @@ body {
 
     button {
         margin-left: 0;
+    }
+
+    .upper-row {
+        margin: 0 50px;
     }
 
     body {
@@ -137,14 +154,14 @@ body {
     display: flex;
     justify-content: space-between;
     padding: 10px;
-    margin: 0 50px;
+    margin: 0 8px;
 }
 
 /* Lower row layout */
 .lower-row {
     display: flex;
     justify-content: space-between;
-    padding: 50px 10px;
+    padding: 24px 8px;
     align-items: flex-start;
 }
 
@@ -183,8 +200,15 @@ body {
 
 
 
-.slot.large {
-    font-size: 19.5px;
+/* "body" menaikkan spesifisitas agar menang atas .card.large di cardstarter.css
+   berapa pun urutan muat stylesheet-nya. */
+body .slot.large,
+body .card.large {
+    font-size: var(--card-size);
+}
+
+body .card.large {
+    margin-bottom: 2.564em;   /* 50px pada 19.5px; dari cardstarter.css */
 }
 
 #waste-slot {
@@ -204,7 +228,7 @@ body {
     border: none;
     width: 4.0em;
     height: 5.5em;
-    font-size: 26px;
+    font-size: calc(var(--card-size) * 1.333);   /* 26px / 19.5px */
     pointer-events: none;
     opacity: 0.9;
 }
@@ -214,6 +238,9 @@ body {
 .card {
     margin-left: 0;
     transition: all 0.2s;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .card:first-child {
@@ -227,11 +254,10 @@ body {
 
 #deck-slot:hover .card:last-child {
     box-shadow: -.25rem .25rem 0.35rem var(--icon-stroke);
-    transform: translate(15px, -5px);
 }
 
 .card.large.on-tableau {
-    margin-top: -170px;
+    margin-top: -8.718em;   /* -170px pada 19.5px */
     position: relative !important;
     margin-bottom: 0;
 }
@@ -257,7 +283,7 @@ body {
 }
 
 .card.large.on-tableau.back {
-    margin-top: -155px;
+    margin-top: -7.949em;   /* -155px pada 19.5px */
     margin-bottom: 0;
 }
 
@@ -360,17 +386,13 @@ body {
     margin-bottom: calc(-5.5em * 1.025);
 }
 
-.card:nth-child(n) {
-    z-index: calc(100-n);
-}
-
 .card.face-up {
     z-index: 2;
 }
 
 .header,
 .footer {
-    height: 100px;
+    min-height: 64px;
     display: flex;
     justify-items: flex-start;
     align-items: center;
@@ -404,11 +426,8 @@ body {
 .slot .card:not(.back).feedback.invalid,
 .card.dragged.invalid {
     border-color: var(--drag-border-invalid);
+    border-style: dashed;
     cursor: no-drop;
-}
-
-.slot .card:not(.back) .slot .card:not(.back).feedback:not(.invalid) {
-    scale: 1.1;
 }
 
 .slot.foundation .card.feedback:last-of-type {
@@ -581,7 +600,7 @@ body {
     position: absolute;
     bottom: 10px;
     color: black;
-    background-image: linear-gradient(to bottom, var(--light-pink-bg), transparent);
+    background-color: rgba(217, 217, 217, 0.95);
     width: 50%;
     max-width: 600px;
     height: 30vh;
@@ -611,7 +630,9 @@ body {
 
 .popup {
     z-index: 1500;
-    border-radius: 5vmin;
+    box-sizing: border-box;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    border-radius: 16px;
     background-color: var(--classic-green-bg);
     position: absolute;
     top: 50%;
@@ -619,8 +640,11 @@ body {
     transform: translate(-50%, -50%);
     padding: 20px;
     overflow: auto;
-    min-width: 70%;
-    min-height: 50vh;
+    min-width: min(90vw, 900px);
+    min-height: 40vh;
+    min-height: 40dvh;
+    max-height: 90vh;
+    max-height: 90dvh;
     color: whitesmoke;
     border: 2px solid white;
     display: flex;
@@ -642,6 +666,12 @@ body {
     display: grid;
     grid-template-columns: 1fr 3fr;
     grid-template-rows: auto auto auto;
+}
+
+@media (max-width: 600px) {
+    .options-container {
+        grid-template-columns: 1fr;
+    }
 }
 
 .visuals {
@@ -679,7 +709,8 @@ body {
 }
 
 #about-popup p {
-    font-size: small;
+    font-size: 1rem;
+    line-height: 1.5;
 }
 
 .top-message {
@@ -753,4 +784,26 @@ body {
 .unscored-game{
     color: var(--electric-blue-color);
     font-size: 1.5em;
+}
+
+/* Layar sentuh: hover menempel setelah tap dan menggeser kartu. !important
+   dipakai karena aturan hover di atas berspesifisitas tinggi. */
+@media (hover: none) {
+    .card.large.on-tableau:hover,
+    .card.large.on-waste:hover,
+    .slot.foundation:hover .card:last-child,
+    #deck-slot:hover .card:last-child {
+        transform: none !important;
+        translate: none !important;
+        scale: 1 !important;
+        box-shadow: none !important;
+    }
+}
+
+/* Animasi skor berulang mengubah font-size terus-menerus */
+@media (prefers-reduced-motion: reduce) {
+    #score.pulse-it,
+    .winner-score {
+        animation: none;
+    }
 }
