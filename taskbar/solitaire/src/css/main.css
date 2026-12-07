@@ -31,16 +31,21 @@
     --foundation-bg: #b1b1a0;
     --waste-bg: #9a88a0;
 
-    --bright-red-color: #ffc2ad;    /* dulu #FF4500: ~2,2:1 */
+    --bright-red-color: #ffc2ad;
     --electric-blue-color: #7DF9FF;
 
     --score-increase-color: #7DF9FF;
     --score-decrease-color: #ffc2ad;
 
-    --scored-game-color: #f3d6ff;   /* dulu #8c1d88: ~1,1:1 di atas hijau */
+    --scored-game-color: #8c1d88;
 
-    /* Ukuran kartu menskala dengan lebar layar (dulu tetap 19.5px) */
-    --card-size: clamp(10px, 4vw, 22px);
+    /* Ukuran kartu: mengikuti lebar DAN tinggi layar (dulu tetap 19.5px).
+       Pembagi 24 kira-kira muat untuk tumpukan tipikal; yang lebih panjang
+       cukup di-scroll. */
+    --card-size: clamp(11px, min(4vw, calc((100vh - 120px) / 24)), 26px);
+    /* Seberapa banyak kartu terlihat di tumpukan tableau (dulu 54px dan 69px tetap) */
+    --peek-down: 0.55em;
+    --peek-up: 1.5em;
 
 }
 
@@ -57,18 +62,17 @@ button {
     border-radius: 8px;
     padding: 8px 16px;
     min-height: 44px;
-    color: var(--icon-stroke);
+    color: #5c4a28;
     margin-left: 5px;
 }
 
-button:focus-visible,
-.icon:focus-visible {
+button:focus-visible {
     outline: 3px solid var(--icon-highlight);
     outline-offset: 2px;
 }
 
 button:hover {
-    background-color: var(--icon-stroke);
+    background-color: #6e5c3b;
     border-color: var(--icon-base);
     color: white;
     box-shadow: .25rem .25rem 0.35rem var(--icon-stroke);
@@ -79,7 +83,7 @@ button:hover {
 button:active {
     background-color: var(--icon-base);
     border-color: var(--icon-stroke);
-    color: var(--icon-stroke);
+    color: #5c4a28;
     box-shadow: none;
     filter: none;
 }
@@ -99,8 +103,8 @@ button:active {
 
 
 body {
-    height: 100vh;
-    height: 100dvh;
+    min-height: 100vh;
+    width: 100%;
     margin: 0;
     display: flex;
     justify-content: center;
@@ -118,11 +122,9 @@ body {
     padding: 0;
     background-color: var(--classic-green-bg);
     background-image: linear-gradient(var(--classic-green-bg), var(--light-green));
-    height: 100vh;
-    height: 100dvh;
-    width: 100vw;
-    overflow-x: hidden;
-    overflow-y: auto;
+    min-height: 100vh;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 @media screen and (min-width:1200px) {
@@ -135,10 +137,6 @@ body {
         margin-left: 0;
     }
 
-    .upper-row {
-        margin: 0 50px;
-    }
-
     body {
         max-width: 1200px;
         background-color: var(--icon-base);
@@ -149,21 +147,29 @@ body {
     background-image: url('./card-library/images/backs/red.svg');
 }
 
-/* Upper row layout */
-.upper-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 10px;
-    margin: 0 8px;
+/* Baris atas dan bawah memakai 7 kolom yang sama, supaya waste dan foundation
+   sejajar dengan kolom tableau (dulu 6 slot vs 7 kolom, jaraknya beda). */
+.upper-row,
+.lower-row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    justify-items: center;
+    align-items: start;
 }
 
-/* Lower row layout */
-.lower-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 24px 8px;
-    align-items: flex-start;
+.upper-row {
+    padding: 10px 8px;
+    margin: 0;
 }
+
+.lower-row {
+    padding: 20px 8px;
+}
+
+#foundation-slot-1 { grid-column: 4; }
+#foundation-slot-2 { grid-column: 5; }
+#foundation-slot-3 { grid-column: 6; }
+#foundation-slot-4 { grid-column: 7; }
 
 /* Individual slots - for foundation and tableau */
 .slot {
@@ -200,15 +206,15 @@ body {
 
 
 
-/* "body" menaikkan spesifisitas agar menang atas .card.large di cardstarter.css
-   berapa pun urutan muat stylesheet-nya. */
+/* "body" menaikkan spesifisitas agar menang atas .card.large di cardstarter
+   berapa pun urutan muatnya. Slot dan kartu kini SAMA besar. */
 body .slot.large,
 body .card.large {
     font-size: var(--card-size);
 }
 
-body .card.large {
-    margin-bottom: 2.564em;   /* 50px pada 19.5px; dari cardstarter.css */
+.slot .card {
+    margin-right: 0;
 }
 
 #waste-slot {
@@ -228,7 +234,7 @@ body .card.large {
     border: none;
     width: 4.0em;
     height: 5.5em;
-    font-size: calc(var(--card-size) * 1.333);   /* 26px / 19.5px */
+    font-size: var(--card-size);
     pointer-events: none;
     opacity: 0.9;
 }
@@ -257,7 +263,7 @@ body .card.large {
 }
 
 .card.large.on-tableau {
-    margin-top: -8.718em;   /* -170px pada 19.5px */
+    margin-top: calc(-4.5em - var(--peek-up));
     position: relative !important;
     margin-bottom: 0;
 }
@@ -283,7 +289,7 @@ body .card.large {
 }
 
 .card.large.on-tableau.back {
-    margin-top: -7.949em;   /* -155px pada 19.5px */
+    margin-top: calc(-4.5em - var(--peek-down));
     margin-bottom: 0;
 }
 
@@ -378,7 +384,7 @@ body .card.large {
 
 
 .card.back.deck {
-    margin-bottom: -89.8px;
+    margin-bottom: -4.605em;   /* -89.8px pada 19.5px */
 }
 
 .card.large.back.deck {
@@ -392,7 +398,8 @@ body .card.large {
 
 .header,
 .footer {
-    min-height: 64px;
+    padding: 0 8px;
+    min-height: 56px;
     display: flex;
     justify-items: flex-start;
     align-items: center;
@@ -461,8 +468,31 @@ body .card.large {
 }
 
 .icon {
+    position: relative;
     padding: 10px 5px;
     margin-left: 5px;
+}
+
+@media (hover: hover) {
+    .icon:hover::after {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        z-index: 50;
+        white-space: nowrap;
+        padding: 2px 8px;
+        border-radius: 4px;
+        background: #1d1d1d;
+        color: #fff;
+        font-size: 12px;
+        pointer-events: none;
+    }
+
+    #game-options:hover::after { content: "Options"; }
+    #about:hover::after { content: "About / Rules"; }
+    #undo:hover::after { content: "Undo"; }
+    #redo:hover::after { content: "Redo"; }
+    #fast-forward:hover::after { content: "Auto-complete"; }
 }
 
 .icon:not(.disabled):hover {
@@ -600,7 +630,7 @@ body .card.large {
     position: absolute;
     bottom: 10px;
     color: black;
-    background-color: rgba(217, 217, 217, 0.95);
+    background-image: linear-gradient(to bottom, var(--light-pink-bg) 70%, rgba(217, 217, 217, 0.7));
     width: 50%;
     max-width: 600px;
     height: 30vh;
@@ -642,9 +672,7 @@ body .card.large {
     overflow: auto;
     min-width: min(90vw, 900px);
     min-height: 40vh;
-    min-height: 40dvh;
     max-height: 90vh;
-    max-height: 90dvh;
     color: whitesmoke;
     border: 2px solid white;
     display: flex;
@@ -670,7 +698,12 @@ body .card.large {
 
 @media (max-width: 600px) {
     .options-container {
-        grid-template-columns: 1fr;
+        grid-template-columns: auto 1fr;
+        column-gap: 12px;
+    }
+
+    .options-container h2 {
+        font-size: 1rem;
     }
 }
 
@@ -711,6 +744,18 @@ body .card.large {
 #about-popup p {
     font-size: 1rem;
     line-height: 1.5;
+}
+
+/* Tanda tutup (visual): About memang menutup dengan klik di mana saja */
+#about-popup::before {
+    content: "\2715";
+    position: absolute;
+    top: 12px;
+    right: 18px;
+    font-size: 22px;
+    line-height: 1;
+    color: var(--icon-base);
+    pointer-events: none;
 }
 
 .top-message {
@@ -776,6 +821,16 @@ body .card.large {
     color: var(--electric-blue-color);
 }
 
+/* Di dalam .message-box latarnya abu muda; biru terang tidak terbaca di sana */
+.message-box .unscored-game {
+    color: #00505a;
+}
+
+/* Skor pemenang ada di header (hijau gelap); ungu tua tidak terbaca di sana */
+.header .winner-score {
+    color: #f3d6ff;
+}
+
 .scored-game {
     color: var(--scored-game-color);
     font-size: 1.5em;
@@ -786,8 +841,47 @@ body .card.large {
     font-size: 1.5em;
 }
 
-/* Layar sentuh: hover menempel setelah tap dan menggeser kartu. !important
-   dipakai karena aturan hover di atas berspesifisitas tinggi. */
+/* #fake-drag tadinya ikut di alur halaman dan menambah tinggi dokumen (~18px) */
+#fake-drag {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+/* Petunjuk di slot kosong supaya pemain baru tahu fungsinya */
+.slot.foundation:empty::before,
+#deck-slot:empty::before,
+#waste-slot:empty::before {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: rgba(0, 0, 0, 0.35);
+    font-weight: bold;
+    pointer-events: none;
+}
+
+.slot.foundation:empty::before { content: "A"; font-size: 1.8em; }
+#deck-slot:empty::before { content: "\21BB"; font-size: 1.8em; }
+#waste-slot:empty::before { content: "Waste"; font-size: 0.7em; }
+
+@supports (height: 100dvh) {
+    :root {
+        --card-size: clamp(11px, min(4vw, calc((100dvh - 120px) / 24)), 26px);
+    }
+
+    body,
+    .game-container {
+        min-height: 100dvh;
+    }
+
+    .popup {
+        max-height: 90dvh;
+    }
+}
+
+/* Layar sentuh: hover menempel setelah tap dan menggeser kartu */
 @media (hover: none) {
     .card.large.on-tableau:hover,
     .card.large.on-waste:hover,
