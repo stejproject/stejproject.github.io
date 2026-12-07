@@ -42,7 +42,7 @@
     /* Ukuran kartu: mengikuti lebar DAN tinggi layar (dulu tetap 19.5px).
        Pembagi 24 kira-kira muat untuk tumpukan tipikal; yang lebih panjang
        cukup di-scroll. */
-    --card-size: clamp(11px, min(4vw, calc((100vh - 120px) / 24)), 26px);
+    --card-size: min(4vw, clamp(15px, calc((100vh - 120px) / 24), 26px));
     /* Seberapa banyak kartu terlihat di tumpukan tableau (dulu 54px dan 69px tetap) */
     --peek-down: 0.55em;
     --peek-up: 1.5em;
@@ -210,7 +210,7 @@ body {
    berapa pun urutan muatnya. Slot dan kartu kini SAMA besar. */
 body .slot.large,
 body .card.large {
-    font-size: var(--card-size);
+    font-size: var(--card-size) !important;
 }
 
 .slot .card {
@@ -245,6 +245,7 @@ body .card.large {
     margin-left: 0;
     transition: all 0.2s;
     touch-action: manipulation;
+    -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
 }
@@ -631,10 +632,11 @@ body .card.large {
     bottom: 10px;
     color: black;
     background-image: linear-gradient(to bottom, var(--light-pink-bg) 70%, rgba(217, 217, 217, 0.7));
-    width: 50%;
-    max-width: 600px;
-    height: 30vh;
-    border-radius: 5vmin;
+    box-sizing: border-box;
+    width: min(92vw, 600px);
+    height: auto;           /* dulu 30vh: isi meluber di layar kecil */
+    padding: 8px 16px 20px;
+    border-radius: 16px;
     text-align: center;
     opacity: 0;
     transition: opacity 0.3s ease-in-out;
@@ -868,7 +870,7 @@ body .card.large {
 
 @supports (height: 100dvh) {
     :root {
-        --card-size: clamp(11px, min(4vw, calc((100dvh - 120px) / 24)), 26px);
+        --card-size: min(4vw, clamp(15px, calc((100dvh - 120px) / 24), 26px));
     }
 
     body,
@@ -878,6 +880,48 @@ body .card.large {
 
     .popup {
         max-height: 90dvh;
+    }
+}
+
+/* Ponsel portrait: tinggi layar berlebih, jadi tumpukan dibuat lebih renggang
+   (lebih mudah dilihat dan diketuk) */
+@media (max-width: 600px) and (orientation: portrait) {
+    :root {
+        --peek-down: 0.9em;
+        --peek-up: 2em;
+    }
+}
+
+@media (max-width: 600px), (max-height: 500px) {
+    .message-box h2 { font-size: 1.15rem; margin: 6px 0; }
+    .message-box h3 { font-size: 1rem; margin: 6px 0 2px; }
+    .message-box h4 { margin: 2px 0; }
+}
+
+/* Layar pendek (ponsel landscape): hemat ruang vertikal */
+@media (max-height: 500px) {
+    .icon { padding: 4px 5px; }
+    .header, .footer { min-height: 44px; }
+    .upper-row { padding: 4px 8px; }
+    .lower-row { padding: 10px 8px; }
+}
+
+/* Jari: kontrol di popup diperbesar */
+@media (pointer: coarse) {
+    .popup input[type="checkbox"],
+    .popup input[type="radio"] {
+        width: 22px;
+        height: 22px;
+        vertical-align: middle;
+    }
+
+    .popup select {
+        min-height: 40px;
+        font-size: 1rem;
+    }
+
+    .popup label {
+        padding: 4px 0;
     }
 }
 
