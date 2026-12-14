@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Posko Lapor Oknum - STEJ Project</title>
+  <link rel="icon" href="https://githubusercontent.com">
+  <link href="https://jsdelivr.net" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+  <!-- Navbar Minimalis -->
+  <nav class="navbar navbar-light bg-white shadow-sm mb-4">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center fw-bold" href="index.html">
+        <img src="https://githubusercontent.com" alt="STEJ" width="32" height="32" class="me-2">
+        STEJ Project
+      </a>
+      <a href="index.html" class="btn btn-outline-secondary btn-sm">← Kembali ke Kedai</a>
+    </div>
+  </nav>
+
+  <div class="container">
+    <!-- Header Peringatan & Posko -->
+    <div class="p-4 mb-4 bg-white rounded-3 shadow-sm border-start border-danger border-4">
+      <h1 class="h3 fw-bold text-danger mb-2">🛡️ Posko Lapor & Penindakan Oknum</h1>
+      <p class="text-muted mb-0">
+        Demi menjaga kenyamanan tongkrongan kedai, lapak pasar, dan ekosistem STEJ Project, 
+        segala bentuk penipuan, pungli, spam, atau penyalahgunaan fitur akan ditindak tegas dan diteruskan ke pihak berwenang.
+      </p>
+    </div>
+
+    <div class="row g-4 mb-5">
+      <!-- Kolom Kiri: Form Lapor Cepat ke DM Instagram -->
+      <div class="col-md-7">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-3">1. Lapor Cepat via DM Instagram Admin</h5>
+            <p class="small text-muted">Isi detail kejadian di bawah ini. Teks laporan akan otomatis tersalin, lalu Anda akan diarahkan ke DM Instagram Admin untuk menempelkan (*Paste*) laporan beserta bukti foto/video.</p>
+            
+            <form id="formLapor">
+              <div class="mb-3">
+                <label class="form-label small fw-bold">Jenis Pelanggaran Oknum</label>
+                <select id="jenisOknum" class="form-select" required>
+                  <option value="Penipuan / Bukti Transfer Palsu (Pasar)">Penipuan / Bukti Transfer Palsu (Pasar)</option>
+                  <option value="Order Fiktif / Hit & Run">Order Fiktif / Hit & Run</option>
+                  <option value="Pungli / Premanisme Lapak">Pungli / Premanisme Lapak</option>
+                  <option value="Perusuh Discord / Penyalahguna AI">Perusuh Discord / Penyalahguna AI</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label small fw-bold">Identitas / Akun / No. Rekening Oknum</label>
+                <input type="text" id="identitasOknum" class="form-control" placeholder="Contoh: @akun_oknum / Username Discord / No. Rekening" required>
+              </div>
+
+              <div class="mb-3">
+                <label class="form-label small fw-bold">Kronologi Kejadian</label>
+                <textarea id="kronologi" class="form-control" rows="3" placeholder="Jelaskan waktu, tempat, dan kronologi singkat kejadian..." required></textarea>
+              </div>
+
+              <button type="submit" class="btn btn-danger w-100 fw-bold">
+                Salin Laporan & Buka DM Instagram
+              </button>
+              <div id="notifSalin" class="alert alert-success small mt-2 py-2 d-none" role="alert">
+                ✅ Format laporan tersalin! Silakan <strong>Tempel (Paste)</strong> di kolom DM Instagram yang terbuka.
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kolom Kanan: Eskalasi Hukum & Otoritas Resmi -->
+      <div class="col-md-5">
+        <div class="card border-0 shadow-sm h-100">
+          <div class="card-body p-4">
+            <h5 class="fw-bold mb-3">2. Jalur Penindakan Hukum Resmi</h5>
+            <p class="small text-muted">Jika tindakan oknum mengarah ke tindak pidana berat (pemerasan, pengancaman, atau penipuan finansial), segera gunakan kanal resmi berikut:</p>
+
+            <div class="list-group list-group-flush small">
+              <div class="list-group-item px-0">
+                <div class="fw-bold text-dark">🚨 Darurat Kepolisian & Pungli</div>
+                <p class="text-muted mb-1">Hubungi Call Center Polri 24 jam (bebas pulsa) untuk tindak pemerasan atau ancaman fisik di lapangan.</p>
+                <a href="tel:110" class="btn btn-outline-danger btn-sm">Telepon 110</a>
+              </div>
+
+              <div class="list-group-item px-0">
+                <div class="fw-bold text-dark">💳 Blokir Rekening Penipu</div>
+                <p class="text-muted mb-1">Laporkan nomor rekening pelaku penipuan jual beli online ke database resmi Komdigi.</p>
+                <a href="https://cekrekening.id" target="_blank" class="btn btn-outline-dark btn-sm">Buka CekRekening.id ↗</a>
+              </div>
+
+              <div class="list-group-item px-0">
+                <div class="fw-bold text-dark">🏛️ Oknum Aparat / Layanan Publik</div>
+                <p class="text-muted mb-1">Laporkan oknum petugas yang menyalahgunakan wewenang lewat kanal pengaduan nasional.</p>
+                <a href="https://lapor.go.id" target="_blank" class="btn btn-outline-dark btn-sm">Buka LAPOR! ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="text-center text-muted small py-3 border-top bg-white">
+    STEJ Project (2020 - 2026) • Sistem Keamanan & Transparansi Komunitas
+  </footer>
+
+  <!-- Script Auto-Copy & Redirect ke Instagram -->
+  <script>
+    document.getElementById('formLapor').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const usernameIG = 'username_instagram_stej'; // Ganti dengan username Instagram Anda (tanpa @)
+      const jenis = document.getElementById('jenisOknum').value;
+      const identitas = document.getElementById('identitasOknum').value;
+      const kronologi = document.getElementById('kronologi').value;
+
+      const teksLaporan = `LAPORAN OKNUM - STEJ PROJECT\n` +
+                          `• Jenis: ${jenis}\n` +
+                          `• Identitas Oknum: ${identitas}\n` +
+                          `• Kronologi: ${kronologi}\n` +
+                          `(Lampiran bukti foto/screenshot menyusul di bawah)`;
+
+      navigator.clipboard.writeText(teksLaporan).then(() => {
+        document.getElementById('notifSalin').classList.remove('d-none');
+        setTimeout(() => {
+          window.open(`https://ig.me{usernameIG}`, '_blank');
+        }, 800);
+      });
+    });
+  </script>
+
+</body>
+</html>
