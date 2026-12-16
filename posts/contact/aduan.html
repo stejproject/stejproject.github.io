@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kanal Aduan & Klarifikasi Resmi | STEJ Project</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #1e3a8a;
+      --primary-hover: #172554;
+      --border: #cbd5e1;
+      --accent-bg: #eff6ff;
+      --danger: #b91c1c;
+      --success: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 20px 14px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 28px 24px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+
+    .header {
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent-bg);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+      letter-spacing: 0.4px;
+    }
+
+    h1 {
+      font-size: 1.45rem;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .notice {
+      background: var(--accent-bg);
+      border-left: 4px solid var(--primary);
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: var(--text);
+      border-radius: 6px;
+      margin-bottom: 22px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    label span.req {
+      color: var(--danger);
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="url"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 18px 0 22px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .checkbox-group input {
+      margin-top: 4px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+    }
+
+    .btn {
+      display: inline-block;
+      width: 100%;
+      padding: 12px 18px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      margin-top: 10px;
+    }
+
+    .btn-secondary:hover {
+      background: var(--accent-bg);
+    }
+
+    /* Kotak Hasil Tiket */
+    #receiptBox {
+      display: none;
+      border: 1px solid #86efac;
+      background: #f0fdf4;
+      border-radius: 8px;
+      padding: 20px;
+      margin-top: 10px;
+    }
+
+    #receiptBox h2 {
+      color: var(--success);
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+    }
+
+    .ticket-code {
+      font-family: monospace;
+      font-size: 1.15rem;
+      font-weight: 700;
+      background: #fff;
+      border: 1px dashed var(--success);
+      padding: 8px 12px;
+      border-radius: 6px;
+      display: inline-block;
+      margin: 8px 0 14px;
+      color: var(--text);
+    }
+
+    .summary-pre {
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      margin-bottom: 14px;
+      color: var(--text);
+    }
+
+    .footer {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .footer a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="badge">STEJ PROJECT • SIMPLE • TRUSTED • ELEGANT • JENIUS</div>
+      <h1>Kanal Aduan & Klarifikasi Resmi</h1>
+      <p class="subtitle">
+        Saluran pencatatan resmi berbasis tiket terverifikasi. Standar respons awal maksimal 1×24 jam hari kerja.
+      </p>
+    </div>
+
+    <div class="notice">
+      <strong>Catatan Tata Kelola & Privasi:</strong> Seluruh data yang dikirimkan melalui formulir ini diproses secara rahasia sesuai prinsip pelindungan data pribadi. Aduan ber kategori <em>Hukum, Etik & Kepatuhan</em> diteruskan satu pintu untuk ditelaah bersama <strong>Paguyuban Advokat Stranduum Indonesia</strong>.
+    </div>
+
+    <form id="aduanForm">
+      <div class="form-group">
+        <label for="nama">Nama Lengkap / Instansi Pelapor <span class="req">*</span></label>
+        <input type="text" id="nama" required placeholder="Contoh: Budi Santoso / PT Mitra Nusantara" />
+      </div>
+
+      <div class="form-group">
+        <label for="email">Alamat Email Aktif (Untuk Tanda Terima) <span class="req">*</span></label>
+        <input type="email" id="email" required placeholder="nama@domain.com" />
+      </div>
+
+      <div class="form-group">
+        <label for="kategori">Kategori Aduan / Klarifikasi <span class="req">*</span></label>
+        <select id="kategori" required>
+          <option value="">-- Pilih Kategori --</option>
+          <option value="Operasional & Layanan Digital">Operasional & Layanan Digital</option>
+          <option value="Kemitraan & Keuangan">Kemitraan & Keuangan</option>
+          <option value="Hukum, Etik & Kepatuhan (Prioritas)">Hukum, Etik & Kepatuhan (Prioritas)</option>
+          <option value="Klarifikasi Kronologi / Keberatan">Klarifikasi Kronologi / Keberatan</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="subjek">Judul Singkat Permasalahan <span class="req">*</span></label>
+        <input type="text" id="subjek" required placeholder="Ringkasan inti aduan dalam 1 kalimat" />
+      </div>
+
+      <div class="form-group">
+        <label for="kronologi">Uraian Kronologi & Detail Kejadian <span class="req">*</span></label>
+        <textarea id="kronologi" required placeholder="Tuliskan waktu kejadian, lokasi/sistem terkait, dan urutan peristiwa secara objektif..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="bukti">Tautan Bukti Pendukung (Opsional)</label>
+        <input type="url" id="bukti" placeholder="https://google.com... atau tautan dokumen terkait" />
+        <p class="hint">Pastikan tautan dapat diakses atau lampirkan langsung saat pengiriman email resmi.</p>
+      </div>
+
+      <div class="checkbox-group">
+        <input type="checkbox" id="pernyataan" required />
+        <label for="pernyataan" style="font-weight: 400; margin: 0;">
+          Saya menyatakan bahwa informasi dan kronologi yang disampaikan adalah benar, objektif, dan dapat dipertanggungjawabkan secara hukum.
+        </label>
+      </div>
+
+      <button type="submit" class="btn">Terbitkan Nomor Tiket & Buat Laporan Resmi</button>
+    </form>
+
+    <!-- Tanda Terima Otomatis -->
+    <div id="receiptBox">
+      <h2>✓ Tiket Aduan Resmi Berhasil Dibuat</h2>
+      <p style="font-size: 0.9rem;">Simpan nomor registrasi berikut sebagai bukti pencatatan waktu resmi:</p>
+      <div class="ticket-code" id="ticketNumber">STEJ-ADU-00000000-0000</div>
+
+      <div class="summary-pre" id="ticketSummary"></div>
+
+      <a id="mailtoBtn" href="#" class="btn">Kirim Berkas Tiket ke Email Pengelola Resmi</a>
+      <button type="button" id="downloadBtn" class="btn btn-secondary">Unduh Salinan Tanda Terima (.TXT)</button>
+      <button type="button" id="resetBtn" class="btn btn-secondary" style="border-color: #cbd5e1; color: #475569;">Buat Laporan Baru</button>
+    </div>
+
+    <div class="footer">
+      <a href="https://github.io">← Kembali ke Beranda STEJ Project</a> • © 2020–2026 STEJ Project
+    </div>
+  </div>
+
+  <script>
+    // Ganti dengan alamat email resmi pengelola Yayasan / STEJ Project
+    const OFFICIAL_EMAIL = "admin@stejproject.org";
+
+    // Opsional: Jika memakai Formspree / Google Apps Script Webhook (tier gratis), masukkan URL-nya di bawah:
+    const WEBHOOK_URL = "";
+
+    const form = document.getElementById("aduanForm");
+    const receiptBox = document.getElementById("receiptBox");
+    const ticketNumberEl = document.getElementById("ticketNumber");
+    const ticketSummaryEl = document.getElementById("ticketSummary");
+    const mailtoBtn = document.getElementById("mailtoBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function generateTicketId() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      return `STEJ-ADU-${y}${m}${d}-${rand}`;
+    }
+
+    function getFormattedTimestamp() {
+      return new Date().toLocaleString("id-ID", {
+        dateStyle: "full",
+        timeStyle: "medium",
+Gunakan kode dengan hati-hati.
+timeZone: "Asia/Jakarta"
+}) + " WIB";
+}
+form.addEventListener("submit", async function (e) {
+e.preventDefault();
+const ticketId = generateTicketId();
+const timestamp = getFormattedTimestamp();
+const nama = document.getElementById("nama").value.trim();
+const email = document.getElementById("email").value.trim();
+const kategori = document.getElementById("kategori").value;
+const subjek = document.getElementById("subjek").value.trim();
+const kronologi = document.getElementById("kronologi").value.trim();
+const bukti = document.getElementById("bukti").value.trim() || "-";
+const summaryText =
+`=== TANDA TERIMA ADUAN RESMI STEJ PROJECT ===
+Nomor Tiket : ${ticketId}
+Waktu Catat : ${timestamp}
+Pelapor     : ${nama} (${email})
+Kategori    : ${kategori}
+Subjek      : ${subjek}
+Tautan Bukti: ${bukti}
+
+Uraian Kronologi:
+${kronologi}
+
+Status: Tercatat di sistem. Eskalasi hukum dikoordinasikan bersama Paguyuban Advokat Stranduum Indonesia.`;
+// Jika WEBHOOK_URL diisi (misal Formspree / Google Sheets API), kirim otomatis di latar belakang
+if (WEBHOOK_URL) {
+try {
+await fetch(WEBHOOK_URL, {
+method: "POST",
+headers: { "Content-Type": "application/json", "Accept": "application/json" },
+body: JSON.stringify({ ticketId, timestamp, nama, email, kategori, subjek, kronologi, bukti })
+});
+} catch (err) {
+console.warn("Webhook fallback ke email manual:", err);
+}
+}
+// Tampilkan kotak tanda terima
+ticketNumberEl.textContent = ticketId;
+ticketSummaryEl.textContent = summaryText;
+// Siapkan tautan mailto otomatis dengan isi tiket terstruktur
+const mailSubject = encodeURIComponent([${ticketId}] ${kategori} - ${subjek});
+const mailBody = encodeURIComponent(summaryText);
+mailtoBtn.href = mailto:${OFFICIAL_EMAIL}?subject=${mailSubject}&body=${mailBody};
+// Siapkan tombol unduh file .txt sebagai arsip pelapor
+downloadBtn.onclick = function () {
+const blob = new Blob([summaryText], { type: "text/plain;charset=utf-8" });
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+a.href = url;
+a.download = ${ticketId}.txt;
+a.click();
+URL.revokeObjectURL(url);
+};
+form.style.display = "none";
+receiptBox.style.display = "block";
+window.scrollTo({ top: 0, behavior: "smooth" });
+});
+resetBtn.addEventListener("click", function () {
+form.reset();
+receiptBox.style.display = "none";
+form.style.display = "block";
+});
+</script>
+</body>
+</html>
