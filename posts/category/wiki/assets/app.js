@@ -46,11 +46,11 @@
       $('page-body').innerHTML = '<div class="notice">index.json belum bisa dimuat dari <code>' + esc(cfg.contentBase) + '</code>. Jalankan workflow pembuat index atau tunggu sampai selesai.</div>';
     }
     idx.pages.forEach(p => { byKey.set(key(p.slug), p); byKey.set(key(p.title), p); });
-    $('site-title').textContent = cfg.title;
-    $('site-title').href = '#/' + cfg.mainPage;
-    $('new-page-link').href = adminUrl('new');
-    $('menu-btn').onclick = () => $('sidebar').classList.toggle('open');
-    $('search-form').onsubmit = e => {
+    // Elemen berikut opsional (tata letak tanpa topbar/pencarian tetap berjalan)
+    if ($('site-title')) { $('site-title').textContent = cfg.title; $('site-title').href = '#/' + cfg.mainPage; }
+    if ($('new-page-link')) $('new-page-link').href = adminUrl('new');
+    if ($('menu-btn')) $('menu-btn').onclick = () => $('sidebar').classList.toggle('open');
+    if ($('search-form')) $('search-form').onsubmit = e => {
       e.preventDefault();
       const q = $('search-input').value.trim();
       if (q) location.hash = '#/Khusus:Cari?q=' + encodeURIComponent(q);
@@ -76,7 +76,7 @@
     $('tab-page').textContent = opts.special ? 'Halaman khusus' : 'Halaman';
     setTabs(opts.page || null);
     document.title = title + ' – ' + cfg.title;
-    $('sidebar').classList.remove('open');
+    if ($('sidebar')) $('sidebar').classList.remove('open');
     scrollTo(0, 0);
   }
 
@@ -103,6 +103,9 @@
           return p ? (location.hash = '#/' + encodeURIComponent(p.slug)) : allPages();
         }
         case 'cari': return search(params.get('q') || '');
+        case 'kuis': return window.WikiQuiz
+          ? window.WikiQuiz.show({ render, lookup, pages: idx.pages, urlOf })
+          : render('Kuis wiki', '<div class="notice">Modul kuis belum dimuat.</div>', { special: true });
       }
       return render('Halaman khusus tidak ditemukan', '<div class="notice">Halaman khusus ini tidak ada.</div>', { special: true });
     }
@@ -251,7 +254,7 @@
   }
 
 function search(q) {
-    $('search-input').value = q;
+    if ($('search-input')) $('search-input').value = q;
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
     const res = idx.pages.map(p => {
       const t = p.title.toLowerCase(), x = p.text.toLowerCase(), c = p.categories.join(' ').toLowerCase();
