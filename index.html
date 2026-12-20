@@ -63,6 +63,26 @@
     const analytics = getAnalytics(app);
     window.stejLog = (name, params) => logEvent(analytics, name, params);
   </script>
+<style>
+  #motionCuesLayer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none; /* Agar tombol panah < dan > tetap bisa diklik */
+    z-index: 9999;
+  }
+  .motion-dot {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background-color: rgba(91, 24, 133, 0.55); /* Warna ungu selaras tema */
+    border-radius: 50%;
+    transition: transform 0.08s linear; /* Gerakan halus */
+  }
+  #btnAntiMabuk.aktif {
+    background-color: #5b1885;
+    color: #fff;
+  }
+</style>
 </head>
 
 <body>
@@ -114,11 +134,26 @@
       <button class="dot des-icon" onclick="currentSlide(1)" title="Home" aria-label="Home"><i class="bi bi-house"></i></button>
       <button class="dot des-icon" onclick="currentSlide(2)" title="Features List" aria-label="Features List"><i class="bi bi-card-list"></i></button>
       <button class="dot des-icon" onclick="currentSlide(3)" title="Informations" aria-label="Informations"><i class="bi bi-info-circle"></i></button>
+      <button id="btnAntiMabuk" aria-label="Mode Anti Mabuk Perjalanan" style="
+  background: none; border: 1.5px solid #5b1885; border-radius: 50%;
+  width: 32px; height: 32px; cursor: pointer; color: #5b1885; font-weight: bold;">
+  •••
+      </button>
     </div>
   </div>
   <script src="https://stejproject.github.io/sys/js/taskbar.js" async></script>
 
   <div class="right">
+<div id="motionCuesLayer" style="display: none;">
+  <!-- 3 Titik Sisi Kiri -->
+  <span class="motion-dot" style="top: 25%; left: 10px;"></span>
+  <span class="motion-dot" style="top: 50%; left: 10px;"></span>
+  <span class="motion-dot" style="top: 75%; left: 10px;"></span>
+  <!-- 3 Titik Sisi Kanan -->
+  <span class="motion-dot" style="top: 25%; right: 10px;"></span>
+  <span class="motion-dot" style="top: 50%; right: 10px;"></span>
+  <span class="motion-dot" style="top: 75%; right: 10px;"></span>
+</div>
     <div class="slideshow-container">
       <div class="mySlides fade">
         <div id="homeWrap" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 80vh; min-height: 80dvh; padding: 0 16px; box-sizing: border-box;">
@@ -1438,6 +1473,47 @@ body.ro #btnSample,body.ro #btnClearAll{display:none}
   window.addEventListener('online', () => location.reload()); // Auto-refresh pas internet masuk lagi
   window.addEventListener('offline', aturTampilanKoneksi);
   document.addEventListener('DOMContentLoaded', aturTampilanKoneksi);
+</script>
+<script>
+  const btn = document.getElementById('btnAntiMabuk');
+  const layer = document.getElementById('motionCuesLayer');
+  const dots = document.querySelectorAll('.motion-dot');
+  let aktif = false;
+
+  btn.addEventListener('click', async () => {
+    aktif = !aktif;
+
+    if (aktif) {
+      // Minta izin sensor khusus perangkat iOS (iPhone/iPad)
+      if (typeof DeviceOrientationEvent !== 'undefined' &&
+          typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const izin = await DeviceOrientationEvent.requestPermission();
+        if (izin !== 'granted') {
+          alert('Izin sensor gerak diperlukan untuk mode anti-mabuk.');
+          aktif = false;
+          return;
+        }
+      }
+      layer.style.display = 'block';
+      btn.classList.add('aktif');
+      window.addEventListener('deviceorientation', gerakkanTitik);
+    } else {
+      layer.style.display = 'none';
+      btn.classList.remove('aktif');
+      window.removeEventListener('deviceorientation', gerakkanTitik);
+    }
+  });
+
+  function gerakkanTitik(event) {
+    // Membaca kemiringan kiri-kanan (gamma) dan depan-belakang (beta)
+    // Dibatasi maksimal geser 25px agar titik tidak masuk ke area teks soal
+    const geserX = Math.max(-25, Math.min(25, (event.gamma || 0) * 0.8));
+    const geserY = Math.max(-25, Math.min(25, ((event.beta || 0) - 45) * 0.8));
+
+    dots.forEach(dot => {
+      dot.style.transform = `translate(${geserX}px, ${geserY}px)`;
+    });
+  }
 </script>
 </body>
 </html>
