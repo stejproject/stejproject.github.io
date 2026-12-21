@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generator Windows Sandbox (.wsb) Aman</title>
+<meta name="claude:search" content="Pembuat file konfigurasi Windows Sandbox (.wsb) untuk menguji file mencurigakan dengan aman. Pengguna mengatur jaringan, clipboard, folder yang dibagikan, dan memori, lalu menyalin hasil XML. Berisi langkah mengaktifkan fitur dan tingkat keamanan. Tampilan gelap bergaya panel teknis.">
+<style>
+:root{--bg:#0d1117;--p:#151b23;--p2:#1c242f;--l:#2a3441;--tx:#d7dee8;--m:#8593a5;--a:#5eead4;--ok:#4ade80;--w:#fbbf24;--bad:#f87171;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{padding:14px 20px;border-bottom:1px solid var(--l);background:#0a0e14}
+h1{margin:0;font-size:18px}h1 span{color:var(--a)}
+header p{margin:2px 0 0;color:var(--m);font-size:13px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:16px 20px;max-width:1200px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--p);border:1px solid var(--l);border-radius:10px;padding:14px;margin-bottom:12px}
+h2{margin:0 0 10px;font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--a)}
+.opt{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--l);align-items:flex-start}
+.opt:last-child{border:0}
+.opt>div{flex:1;min-width:0}
+.opt b{display:block;font-weight:600}
+.opt small{color:var(--m);font-size:12.5px}
+select,input[type=text],textarea{font:inherit;color:var(--tx);background:var(--p2);border:1px solid var(--l);border-radius:7px;padding:6px 9px;width:100%}
+input[type=checkbox]{width:18px;height:18px;margin-top:3px;accent-color:#14b8a6}
+label.row{display:block;margin-top:8px;font-weight:600;font-size:13px}
+button{font:inherit;color:var(--tx);background:var(--p2);border:1px solid var(--l);border-radius:7px;padding:7px 14px;cursor:pointer}
+button.pri{background:#0f766e;border-color:#14b8a6;color:#fff;font-weight:600}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+.meter{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar{flex:1;height:8px;background:var(--p2);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s,background .2s}
+pre{margin:0;background:#080b10;border:1px solid var(--l);border-radius:8px;padding:12px;overflow:auto;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#c9e7e1;white-space:pre;max-height:380px}
+ol{margin:0;padding-left:20px}li{margin:5px 0}
+code{background:var(--p2);padding:1px 6px;border-radius:4px;font:12.5px ui-monospace,Menlo,Consolas,monospace}
+.warn{border-left:3px solid var(--w);background:#2a2412;padding:8px 12px;border-radius:0 8px 8px 0;color:#f3e3b0;font-size:13px;margin-top:10px}
+.issues{margin:8px 0 0;padding:0;list-style:none;font-size:13px}
+.issues li{padding:3px 0}.issues .b{color:var(--bad)}.issues .g{color:var(--ok)}.issues .y{color:var(--w)}
+.btn2{font:inherit;color:var(--tx);background:var(--p2);border:1px solid var(--l);border-radius:7px;padding:7px 14px;cursor:pointer;display:inline-block}
+textarea{resize:vertical;font:12.5px ui-monospace,Menlo,Consolas,monospace}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>▣</span> Generator Windows Sandbox (.wsb)</h1>
+  <p>Buat file konfigurasi untuk menguji file mencurigakan di lingkungan Windows sekali pakai. Semua yang dilakukan di sandbox hilang saat ditutup.</p>
+</header>
+<div class="wrap">
+  <div>
+    <section class="card">
+      <h2>Preset</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button data-preset="curiga">Uji file mencurigakan</button>
+        <button data-preset="install">Uji instalasi aplikasi</button>
+        <button data-preset="browsing">Browsing aman</button>
+      </div>
+      <p style="margin:8px 0 0;color:var(--m);font-size:12.5px">"Uji file mencurigakan" mematikan jaringan. "Uji instalasi" dan "Browsing aman" menyalakan jaringan, jadi hanya cocok untuk sumber yang Anda percaya.</p>
+    </section>
+    <section class="card">
+      <h2>Impor .wsb yang sudah ada</h2>
+      <textarea id="impText" rows="4" spellcheck="false" placeholder="Tempel isi file .wsb di sini"></textarea>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <button id="impApply">Impor teks</button>
+        <label class="btn2" for="impFile">atau pilih file .wsb</label>
+        <input type="file" id="impFile" accept=".wsb,.xml" style="display:none">
+      </div>
+      <p id="impMsg" style="margin:8px 0 0;font-size:12.5px"></p>
+    </section>
+    <section class="card">
+      <h2>Isolasi (disarankan aktif semua)</h2>
+      <label class="opt"><input type="checkbox" id="net" checked><div><b>Matikan jaringan</b><small>Mencegah malware menghubungi server atau menyebar ke jaringan Anda. Kalau dimatikan, sampel yang butuh internet tidak menunjukkan perilaku penuh.</small></div></label>
+      <label class="opt"><input type="checkbox" id="clip" checked><div><b>Matikan clipboard bersama</b><small>Mencegah data copy-paste bocor dari host atau masuk dari sandbox.</small></div></label>
+      <label class="opt"><input type="checkbox" id="gpu" checked><div><b>Matikan vGPU</b><small>Mengurangi permukaan serangan lewat driver grafis. Tampilan sedikit lebih lambat.</small></div></label>
+      <label class="opt"><input type="checkbox" id="prot" checked><div><b>Protected client</b><small>Menambah perlindungan pada jendela koneksi ke sandbox.</small></div></label>
+      <label class="opt"><input type="checkbox" id="prn" checked><div><b>Matikan printer</b><small>Tidak ada printer host yang bisa dipakai dari sandbox.</small></div></label>
+      <label class="opt"><input type="checkbox" id="av" checked><div><b>Matikan mikrofon dan kamera</b><small>Mencegah akses perangkat input dari sandbox.</small></div></label>
+    </section>
+    <section class="card">
+      <h2>Sumber daya</h2>
+      <label class="row" for="mem">Memori</label>
+      <select id="mem"><option value="2048">2 GB</option><option value="4096" selected>4 GB</option><option value="8192">8 GB</option></select>
+    </section>
+    <section class="card">
+      <h2>Folder sampel dari host (opsional)</h2>
+      <label class="row" for="host">Folder di komputer Anda</label>
+      <input type="text" id="host" placeholder="C:\Sampel" autocomplete="off" spellcheck="false">
+      <label class="opt" style="border:0"><input type="checkbox" id="ro" checked><div><b>Hanya baca (read-only)</b><small>Sandbox tidak bisa mengubah atau menghapus isi folder host. Sangat disarankan. Taruh hanya file yang akan diuji, bukan folder pribadi.</small></div></label>
+      <label class="row" for="cmd">Perintah saat masuk (opsional)</label>
+      <input type="text" id="cmd" placeholder="mis. explorer.exe C:\Users\WDAGUtilityAccount\Desktop\Sampel" autocomplete="off" spellcheck="false">
+      <div class="warn">Jangan isi perintah yang langsung menjalankan sampel. Buka folder dulu, lalu jalankan sendiri dengan hati-hati.</div>
+    </section>
+  </div>
+  <div>
+    <section class="card">
+      <h2>Tingkat keamanan</h2>
+      <div class="meter"><div class="bar"><i id="barFill"></i></div><b id="lvl">—</b></div>
+      <ul class="issues" id="issues"></ul>
+    </section>
+    <section class="card">
+      <h2>Hasil: sandbox.wsb</h2>
+      <pre id="out" aria-live="polite"></pre>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center"><button class="pri" id="dlZip" hidden>Unduh sandbox.wsb</button><button id="dlTxt" hidden>Unduh sebagai .txt</button><button id="copy">Salin XML</button><span id="copied" style="color:var(--ok);font-size:13px"></span></div>
+      <p id="dlNote" style="margin:8px 0 0;color:var(--m);font-size:12.5px" hidden>Format <code>.wsb</code> tidak bisa diunduh langsung dari halaman ini, jadi file diunduh dalam <b>.zip</b>. Klik dua kali zip-nya, ekstrak, dan di dalamnya ada <code>sandbox.wsb</code> yang siap diklik dua kali. Tombol .txt: ganti nama <code>.txt</code> menjadi <code>.wsb</code>.</p>
+    </section>
+    <section class="card">
+      <h2>Cara memakai</h2>
+      <ol>
+        <li>Butuh Windows 10/11 <b>Pro, Enterprise, atau Education</b> dan virtualisasi aktif di BIOS (Home tidak didukung).</li>
+        <li>Aktifkan fitur: buka PowerShell sebagai Administrator, jalankan <code>Enable-WindowsOptionalFeature -Online -FeatureName "Containers-DisposableClientVM" -All</code>, lalu restart.</li>
+        <li>Salin XML di atas ke Notepad, simpan sebagai <code>sandbox.wsb</code> (pilih "All files", bukan .txt).</li>
+        <li>Klik dua kali <code>sandbox.wsb</code>. Windows Sandbox terbuka dengan pengaturan ini.</li>
+        <li>Uji file, lalu tutup jendelanya. Semua isi sandbox terhapus.</li>
+      </ol>
+      <div class="warn">Sandbox menurunkan risiko, tapi tidak menjamin 100% aman. Jangan login ke akun asli di dalamnya, dan cek hash file di VirusTotal lebih dulu.</div>
+    </section>
+  </div>
+</div>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function en(c){return c?'Disable':'Enable'}
+  function build(){
+    var l=['<Configuration>'];
+    l.push('  <VGpu>'+(($('gpu').checked)?'Disable':'Enable')+'</VGpu>');
+    l.push('  <Networking>'+en($('net').checked)+'</Networking>');
+    l.push('  <ProtectedClient>'+($('prot').checked?'Enable':'Disable')+'</ProtectedClient>');
+    l.push('  <PrinterRedirection>'+en($('prn').checked)+'</PrinterRedirection>');
+    l.push('  <ClipboardRedirection>'+en($('clip').checked)+'</ClipboardRedirection>');
+    l.push('  <AudioInput>'+en($('av').checked)+'</AudioInput>');
+    l.push('  <VideoInput>'+en($('av').checked)+'</VideoInput>');
+    l.push('  <MemoryInMB>'+$('mem').value+'</MemoryInMB>');
+    var h=$('host').value.trim();
+    if(h){
+      var name=h.replace(/[\\\/]+$/,'').split(/[\\\/]/).pop().replace(/[^\w.\- ]/g,'')||'Sampel';
+      l.push('  <MappedFolders>','    <MappedFolder>','      <HostFolder>'+esc(h)+'</HostFolder>',
+        '      <SandboxFolder>C:\\Users\\WDAGUtilityAccount\\Desktop\\'+esc(name)+'</SandboxFolder>',
+        '      <ReadOnly>'+($('ro').checked?'true':'false')+'</ReadOnly>','    </MappedFolder>','  </MappedFolders>');
+    }
+    var c=$('cmd').value.trim();
+    if(c) l.push('  <LogonCommand>','    <Command>'+esc(c)+'</Command>','  </LogonCommand>');
+    l.push('</Configuration>');
+    $('out').textContent=l.join('\n');
+  }
+  function score(){
+    var s=0,max=0,is=[];
+    function t(ok,w,good,bad,lvl){max+=w;if(ok){s+=w;is.push('<li class="g">✓ '+good+'</li>')}else is.push('<li class="'+(lvl||'b')+'">✗ '+bad+'</li>')}
+    t($('net').checked,40,'Jaringan mati','Jaringan aktif: malware bisa terhubung ke internet dan jaringan lokal');
+    t($('clip').checked,15,'Clipboard terisolasi','Clipboard bersama aktif: data bisa bocor lewat copy-paste','y');
+    t($('gpu').checked,10,'vGPU mati','vGPU aktif: permukaan serangan bertambah','y');
+    t($('prot').checked,10,'Protected client aktif','Protected client mati','y');
+    t($('prn').checked&&$('av').checked,5,'Printer, mikrofon, dan kamera mati','Perangkat host diteruskan ke sandbox','y');
+    var h=$('host').value.trim();
+    t(!h||$('ro').checked,20,h?'Folder host read-only':'Tidak ada folder host dibagikan','Folder host bisa ditulis: malware dapat merusak file di komputer Anda');
+    var p=Math.round(s/max*100);
+    var f=$('barFill');f.style.width=p+'%';f.style.background=p>=85?'#4ade80':p>=60?'#fbbf24':'#f87171';
+    $('lvl').textContent=p>=85?'Tinggi ('+p+')':p>=60?'Sedang ('+p+')':'Rendah ('+p+')';
+    $('issues').innerHTML=is.join('');
+  }
+  function upd(){build();score()}
+  document.querySelectorAll('input,select').forEach(function(e){e.addEventListener('input',upd);e.addEventListener('change',upd)});
+  $('copy').addEventListener('click',function(){
+    var done=function(m){$('copied').textContent=m;setTimeout(function(){$('copied').textContent=''},2000)};
+    try{navigator.clipboard.writeText($('out').textContent).then(function(){done('Tersalin')},function(){sel()})}catch(e){sel()}
+    function sel(){var r=document.createRange();r.selectNodeContents($('out'));var g=getSelection();g.removeAllRanges();g.addRange(r);done('Teks dipilih: tekan Ctrl+C')}
+  });
+  /* ---- unduh file: zip (store) berisi sandbox.wsb ---- */
+  var CRC=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+  function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+  function makeZip(name,text){
+    var enc=new TextEncoder(),nm=enc.encode(name),data=enc.encode(text),crc=crc32(data);
+    var date=((2026-1980)<<9)|(1<<5)|1,L=30+nm.length,C=46+nm.length;
+    var buf=new ArrayBuffer(L+data.length+C+22),v=new DataView(buf),u=new Uint8Array(buf),p=0;
+    function w32(x){v.setUint32(p,x,true);p+=4}function w16(x){v.setUint16(p,x,true);p+=2}
+    w32(0x04034b50);w16(20);w16(0x0800);w16(0);w16(0);w16(date);w32(crc);w32(data.length);w32(data.length);w16(nm.length);w16(0);u.set(nm,p);p+=nm.length;
+    u.set(data,p);p+=data.length;
+    var cd=p;
+    w32(0x02014b50);w16(20);w16(20);w16(0x0800);w16(0);w16(0);w16(date);w32(crc);w32(data.length);w32(data.length);w16(nm.length);w16(0);w16(0);w16(0);w16(0);w32(0);w32(0);u.set(nm,p);p+=nm.length;
+    w32(0x06054b50);w16(0);w16(0);w16(1);w16(1);w32(C);w32(cd);w16(0);
+    return buf;
+  }
+  function wsbText(){return $('out').textContent.replace(/\n/g,'\r\n')+'\r\n'}
+  function save(dl,name,data){
+    var m=$('copied');m.style.color='var(--ok)';
+    dl.save({filename:name,data:data}).then(function(){m.textContent='Tersimpan'},function(e){m.style.color=e&&e.code==='declined'?'var(--m)':'var(--bad)';m.textContent=e&&e.code==='declined'?'Dibatalkan':'Gagal menyimpan ('+(e&&e.code||'error')+')'});
+    setTimeout(function(){m.textContent=''},3000);
+  }
+  if(window.claude&&claude.use)claude.use('downloads').then(function(dl){
+    if(!dl)return;
+    $('dlZip').hidden=false;$('dlTxt').hidden=false;$('dlNote').hidden=false;
+    $('dlZip').addEventListener('click',function(){save(dl,'sandbox.zip',makeZip('sandbox.wsb',wsbText()))});
+    $('dlTxt').addEventListener('click',function(){save(dl,'sandbox.wsb.txt',wsbText())});
+  },function(){});
+
+  /* ---- preset ---- */
+  var PRESETS={
+    curiga:{net:1,clip:1,gpu:1,prot:1,prn:1,av:1,mem:'4096',ro:1},
+    install:{net:0,clip:1,gpu:1,prot:1,prn:1,av:1,mem:'4096',ro:1},
+    browsing:{net:0,clip:1,gpu:0,prot:1,prn:1,av:1,mem:'4096',ro:1}
+  };
+  function setMem(v){var s=$('mem');if(![].some.call(s.options,function(o){return o.value===v})){var o=document.createElement('option');o.value=v;o.textContent=(v/1024).toFixed(1).replace('.0','')+' GB';s.appendChild(o)}s.value=v}
+  function applyPreset(p){
+    ['net','clip','gpu','prot','prn','av','ro'].forEach(function(k){$(k).checked=!!p[k]});
+    setMem(p.mem);upd();
+  }
+  document.querySelectorAll('[data-preset]').forEach(function(b){b.addEventListener('click',function(){applyPreset(PRESETS[b.dataset.preset]);$('impMsg').textContent=''})});
+
+  /* ---- impor .wsb ---- */
+  function importWsb(text){
+    var m=$('impMsg');m.style.color='var(--bad)';
+    try{
+      var d=new DOMParser().parseFromString(text,'application/xml');
+      if(d.querySelector('parsererror')||!d.querySelector('Configuration'))throw new Error('bukan file .wsb yang valid');
+      var g=function(t){var n=d.querySelector(t);return n?n.textContent.trim():null};
+      var dis=function(t,def){var v=g(t);return v===null?def:v==='Disable'};   // default Windows Sandbox bila tag tidak ada
+      $('net').checked=dis('Networking',false);
+      $('clip').checked=dis('ClipboardRedirection',false);
+      $('gpu').checked=dis('VGpu',false);
+      $('prot').checked=g('ProtectedClient')==='Enable';
+      $('prn').checked=dis('PrinterRedirection',true);
+      $('av').checked=dis('AudioInput',false)&&dis('VideoInput',true);
+      var mem=parseInt(g('MemoryInMB'));if(mem>0)setMem(String(mem));
+      var mf=d.querySelectorAll('MappedFolder');
+      $('host').value=mf.length?(mf[0].querySelector('HostFolder')||{textContent:''}).textContent.trim():'';
+      var ro=mf.length&&mf[0].querySelector('ReadOnly');$('ro').checked=ro?ro.textContent.trim()==='true':true;
+      $('cmd').value=g('Command')||'';
+      upd();
+      m.style.color='var(--ok)';
+      m.textContent='Berhasil diimpor'+(mf.length>1?' (hanya folder pertama dari '+mf.length+' yang dibaca)':'')+'. Tag yang tidak dikenal diabaikan.';
+    }catch(e){m.textContent='Gagal mengimpor: '+e.message}
+  }
+  $('impApply').addEventListener('click',function(){importWsb($('impText').value)});
+  $('impFile').addEventListener('change',function(e){
+    var f=e.target.files[0];e.target.value='';if(!f)return;
+    f.text().then(function(t){$('impText').value=t;importWsb(t)});
+  });
+  upd();
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
