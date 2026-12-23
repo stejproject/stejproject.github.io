@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generator Windows Sandbox (.wsb) Aman</title>
 <meta name="claude:search" content="Pembuat file konfigurasi Windows Sandbox (.wsb) untuk menguji file mencurigakan dengan aman. Pengguna mengatur jaringan, clipboard, folder yang dibagikan, dan memori, lalu menyalin hasil XML. Berisi langkah mengaktifkan fitur dan tingkat keamanan. Tampilan gelap bergaya panel teknis.">
+<link rel="shortcut icon" href="https://stejproject.github.io/favicon-128.ico">
 <style>
 :root{--bg:#0d1117;--p:#151b23;--p2:#1c242f;--l:#2a3441;--tx:#d7dee8;--m:#8593a5;--a:#5eead4;--ok:#4ade80;--w:#fbbf24;--bad:#f87171;color-scheme:dark}
 *{box-sizing:border-box}
@@ -106,13 +107,31 @@ textarea{resize:vertical;font:12.5px ui-monospace,Menlo,Consolas,monospace}
     <section class="card">
       <h2>Cara memakai</h2>
       <ol>
-        <li>Butuh Windows 10/11 <b>Pro, Enterprise, atau Education</b> dan virtualisasi aktif di BIOS (Home tidak didukung).</li>
-        <li>Aktifkan fitur: buka PowerShell sebagai Administrator, jalankan <code>Enable-WindowsOptionalFeature -Online -FeatureName "Containers-DisposableClientVM" -All</code>, lalu restart.</li>
-        <li>Salin XML di atas ke Notepad, simpan sebagai <code>sandbox.wsb</code> (pilih "All files", bukan .txt).</li>
-        <li>Klik dua kali <code>sandbox.wsb</code>. Windows Sandbox terbuka dengan pengaturan ini.</li>
-        <li>Uji file, lalu tutup jendelanya. Semua isi sandbox terhapus.</li>
+        <li><b>Cek edisi Windows.</b> Tekan <code>Win + R</code>, ketik <code>winver</code>, Enter. Windows Sandbox butuh Windows 10/11 <b>Pro, Enterprise, atau Education</b>. Edisi <b>Home tidak didukung</b>: pakai VirtualBox dengan jaringan mati atau sandbox online.</li>
+        <li><b>Pastikan virtualisasi aktif.</b> Buka Task Manager → Performance → CPU, lihat "Virtualization: Enabled". Kalau Disabled, nyalakan Intel VT-x atau AMD SVM di BIOS/UEFI.</li>
+        <li><b>Aktifkan fitur Windows Sandbox</b> (cukup sekali), pilih salah satu:
+          <ul>
+            <li><i>Tanpa perintah:</i> <code>Win + R</code>, ketik <code>optionalfeatures</code>, Enter, centang <b>Windows Sandbox</b>, OK, lalu restart.</li>
+            <li><i>Dengan PowerShell:</i> klik kanan Start → <b>Terminal (Admin)</b> atau Windows PowerShell (Admin). Prompt harus berawalan <code>PS</code>. Perintah ini <b>tidak jalan di Command Prompt (CMD)</b>. Jalankan <code>Enable-WindowsOptionalFeature -Online -FeatureName "Containers-DisposableClientVM" -All</code>, lalu restart.</li>
+          </ul></li>
+        <li><b>Siapkan file konfigurasi.</b> Klik <b>Unduh sandbox.wsb</b> lalu ekstrak zip-nya, atau salin XML ke Notepad dan simpan sebagai <code>sandbox.wsb</code> (pilih "All files", bukan .txt).</li>
+        <li><b>Jalankan.</b> Klik dua kali <code>sandbox.wsb</code>. Windows Sandbox terbuka dengan pengaturan ini. Hanya satu sandbox yang bisa berjalan sekaligus.</li>
+        <li><b>Uji file, lalu tutup jendelanya.</b> Windows menanyakan konfirmasi, dan setelah itu semua isi sandbox terhapus.</li>
       </ol>
       <div class="warn">Sandbox menurunkan risiko, tapi tidak menjamin 100% aman. Jangan login ke akun asli di dalamnya, dan cek hash file di VirusTotal lebih dulu.</div>
+    </section>
+    <section class="card">
+      <h2>Cara menonaktifkan</h2>
+      <ol>
+        <li><b>Hentikan sandbox yang berjalan:</b> tutup jendelanya dan konfirmasi. Semua datanya langsung dibuang.</li>
+        <li><b>Matikan fitur Windows Sandbox</b> bila tidak dipakai lagi, pilih salah satu:
+          <ul>
+            <li><i>Tanpa perintah:</i> <code>Win + R</code>, ketik <code>optionalfeatures</code>, Enter, <b>hapus centang</b> Windows Sandbox, OK, lalu restart.</li>
+            <li><i>Dengan PowerShell (Admin):</i> <code>Disable-WindowsOptionalFeature -Online -FeatureName "Containers-DisposableClientVM"</code>, lalu restart.</li>
+          </ul></li>
+        <li><b>Hapus file konfigurasi</b> bila perlu: hapus saja <code>sandbox.wsb</code> dan zip-nya. Tidak ada yang terpasang di komputer selain fitur Windows tadi.</li>
+      </ol>
+      <div class="warn">Virtual Machine Platform dan Windows Hypervisor Platform tidak ikut mati. Biarkan aktif kalau Anda memakai VirtualBox, WSL, atau emulator Android.</div>
     </section>
   </div>
 </div>
