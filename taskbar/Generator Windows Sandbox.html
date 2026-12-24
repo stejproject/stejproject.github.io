@@ -40,6 +40,13 @@ code{background:var(--p2);padding:1px 6px;border-radius:4px;font:12.5px ui-monos
 .issues li{padding:3px 0}.issues .b{color:var(--bad)}.issues .g{color:var(--ok)}.issues .y{color:var(--w)}
 .btn2{font:inherit;color:var(--tx);background:var(--p2);border:1px solid var(--l);border-radius:7px;padding:7px 14px;cursor:pointer;display:inline-block}
 textarea{resize:vertical;font:12.5px ui-monospace,Menlo,Consolas,monospace}
+.vg{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 14px;margin-bottom:6px}
+.vg label.row{margin-top:0}
+.vtabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 8px}
+.vtabs button.on{background:#0f766e;border-color:#14b8a6;color:#fff}
+.chk{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
+.chk input{margin-top:3px}
+.chk small{color:var(--m)}
 </style>
 </head>
 <body>
@@ -134,6 +141,49 @@ textarea{resize:vertical;font:12.5px ui-monospace,Menlo,Consolas,monospace}
       <div class="warn">Virtual Machine Platform dan Windows Hypervisor Platform tidak ikut mati. Biarkan aktif kalau Anda memakai VirtualBox, WSL, atau emulator Android.</div>
     </section>
   </div>
+</div>
+<div style="max-width:1200px;margin:0 auto;padding:0 20px 28px">
+<section class="card" id="vbox">
+  <h2>Generator skrip VirtualBox (untuk Windows Home)</h2>
+  <p style="margin:0 0 12px;color:var(--m);font-size:13px">Windows Sandbox tidak ada di Windows Home. Bagian ini membuat skrip PowerShell yang menyiapkan VM VirtualBox dengan pengaturan aman yang sama (tanpa jaringan, tanpa clipboard, tanpa folder bersama) plus snapshot untuk membuang perubahan setelah menguji.</p>
+  <div class="vg">
+    <div><label class="row" for="vName">Nama VM</label><input type="text" id="vName" value="SandboxVM" autocomplete="off" spellcheck="false"></div>
+    <div><label class="row" for="vVer">Versi VirtualBox</label><select id="vVer"><option value="7" selected>7.x (terbaru)</option><option value="6">6.x (lama)</option></select></div>
+    <div><label class="row" for="vOs">Windows di dalam VM</label><select id="vOs"><option value="win10" selected>Windows 10</option><option value="win11">Windows 11</option></select></div>
+    <div><label class="row" for="vRam">Memori</label><select id="vRam"><option value="2048">2 GB</option><option value="4096" selected>4 GB</option><option value="8192">8 GB</option></select></div>
+    <div><label class="row" for="vCpu">Prosesor</label><select id="vCpu"><option value="1">1 inti</option><option value="2" selected>2 inti</option><option value="4">4 inti</option></select></div>
+    <div><label class="row" for="vDisk">Ukuran disk</label><select id="vDisk"><option value="50">50 GB</option><option value="80" selected>80 GB</option><option value="100">100 GB</option></select></div>
+    <div style="grid-column:1/-1"><label class="row" for="vIso">Lokasi file ISO Windows (opsional)</label><input type="text" id="vIso" placeholder="C:\Users\Anda\Downloads\Win10.iso" autocomplete="off" spellcheck="false"></div>
+  </div>
+  <div class="vg" style="margin-top:8px">
+    <label class="chk"><input type="checkbox" id="vNet" checked><span><b>Matikan jaringan</b><br><small>VM tidak punya koneksi sama sekali.</small></span></label>
+    <label class="chk"><input type="checkbox" id="vClip" checked><span><b>Matikan clipboard</b></span></label>
+    <label class="chk"><input type="checkbox" id="vDnd" checked><span><b>Matikan seret file</b></span></label>
+    <label class="chk"><input type="checkbox" id="vAudio" checked><span><b>Matikan audio</b></span></label>
+    <label class="chk"><input type="checkbox" id="v3d" checked><span><b>Matikan akselerasi 3D</b></span></label>
+  </div>
+  <div class="warn" id="vWarn" hidden>Jaringan aktif: malware di dalam VM bisa menghubungi internet dan jaringan rumah Anda. Aktifkan hanya untuk sumber yang Anda percaya.</div>
+  <div class="warn" id="vNote6" hidden>VirtualBox 6.x sudah tidak mendapat pembaruan keamanan dan tidak mendukung TPM, jadi hanya bisa untuk Windows 10. Untuk menguji file mencurigakan, versi lama berisiko lebih besar kalau malware mencoba lolos dari VM. Dan versi lama tidak otomatis lebih cepat: kecepatan sebagian besar ditentukan oleh fitur Hyper-V di Windows Anda, bukan versi VirtualBox.</div>
+  <div class="warn" id="vNote11" hidden>Windows 11 di VirtualBox butuh VirtualBox 7.x. Kalau installer menolak dengan pesan "This PC can't run Windows 11", pakai Windows 10.</div>
+  <div class="warn" id="vNoNet" hidden>Dengan jaringan mati, Windows 11 Home dan Pro lama berhenti di layar "Connect to a network". Tekan <code>Shift + F10</code>, ketik <code>OOBE\BYPASSNRO</code>, Enter, lalu VM restart sendiri dan muncul pilihan "I don't have internet". Windows 10 tidak memerlukan ini.</div>
+  <div class="vtabs" role="group" aria-label="Pilih skrip">
+    <button data-vtab="0" class="on">1 · Buat VM</button>
+    <button data-vtab="1">2 · Snapshot bersih</button>
+    <button data-vtab="2">3 · Kembalikan ke bersih</button>
+  </div>
+  <pre id="vOut" aria-live="polite"></pre>
+  <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="pri" id="vZip" hidden>Unduh 3 skrip (.zip)</button><button id="vCopy">Salin skrip ini</button><span id="vMsg" style="font-size:13px"></span></div>
+  <h2 style="margin-top:18px">Cara memakai</h2>
+  <ol>
+    <li>Pasang <b>VirtualBox</b> (sesuai versi yang Anda pilih di atas) dari situs resminya, virtualbox.org, dan siapkan ISO Windows resmi dari situs Microsoft.</li>
+    <li>Ekstrak zip, lalu klik kanan Start → <b>Terminal</b>. Pindah ke folder skrip dan jalankan skrip 1: <code>powershell -ExecutionPolicy Bypass -File .\1-buat-vm.ps1</code>. Perintah ini hanya berlaku untuk skrip itu dan tidak mengubah pengaturan keamanan PowerShell Anda.</li>
+    <li>Buka aplikasi VirtualBox, jalankan VM, dan pasang Windows. Setelah selesai, matikan lewat Start → Shut down di dalam Windows.</li>
+    <li>Jalankan skrip 2 untuk menyimpan snapshot <code>bersih</code>.</li>
+    <li>Jalankan VM, uji file, lalu matikan VM.</li>
+    <li>Jalankan skrip 3 untuk membuang semua perubahan dan kembali ke keadaan bersih. Lakukan ini setiap selesai menguji.</li>
+  </ol>
+  <div class="warn">Berbeda dengan Windows Sandbox, VM ini tidak otomatis bersih. Kalau Anda lupa menjalankan skrip 3, sisa file uji tetap ada di dalam VM. Skrip ditulis untuk VirtualBox 7.x atau 6.x sesuai pilihan Anda, dan belum diuji di semua versi.</div>
+</section>
 </div>
 <script>
 (function(){
@@ -255,6 +305,147 @@ textarea{resize:vertical;font:12.5px ui-monospace,Menlo,Consolas,monospace}
     f.text().then(function(t){$('impText').value=t;importWsb(t)});
   });
   upd();
+})();
+</script>
+<script>
+/* Generator skrip VirtualBox (VBoxManage, PowerShell) */
+(function () {
+  var $ = function (i) { return document.getElementById(i); };
+  var tab = 0;
+
+  function q(s) { return "'" + String(s).replace(/'/g, "''") + "'"; }
+
+  function scripts() {
+    var name = $('vName').value.trim().replace(/[^A-Za-z0-9._ \-]/g, '') || 'SandboxVM';
+    var old = $('vVer').value === '6';
+    var win11 = $('vOs').value === 'win11' && !old;
+    var vtxt = old ? '6.x' : '7.x';
+    var ram = +$('vRam').value, cpu = +$('vCpu').value, disk = +$('vDisk').value;
+    var iso = $('vIso').value.trim().replace(/^"+|"+$/g, '');
+    var common = [
+      "$ErrorActionPreference = 'Stop'",
+      "$vbm = Join-Path $env:ProgramFiles 'Oracle\\VirtualBox\\VBoxManage.exe'",
+      "if (-not (Test-Path $vbm)) { Write-Host 'VirtualBox belum terpasang (butuh versi " + vtxt + ").' -ForegroundColor Red; exit 1 }",
+      '$name = ' + q(name)
+    ];
+
+    var s1 = ['# 1. Membuat VM aman "' + name + '" (VirtualBox ' + vtxt + ')'].concat(common, [
+      '$iso  = ' + q(iso),
+      "$base = Join-Path $env:USERPROFILE 'VirtualBox VMs'",
+      '$disk = Join-Path (Join-Path $base $name) "$name.vdi"',
+      '$ver = (& $vbm --version)',
+      "if ($ver -notmatch '^" + (old ? '6' : '7') + "\\.') { Write-Host \"Skrip ini ditulis untuk VirtualBox " + vtxt + " (terdeteksi $ver).\" -ForegroundColor Yellow }",
+      '',
+      '# Mesin dan perangkat',
+      '& $vbm createvm --name $name --ostype ' + (win11 ? 'Windows11_64' : 'Windows10_64') + ' --basefolder $base --register',
+      '& $vbm modifyvm $name --memory ' + ram + ' --cpus ' + cpu + ' --vram 128 --graphicscontroller vboxsvga --boot1 dvd --boot2 disk --boot3 none --boot4 none'
+    ]);
+    if (win11) s1.push('& $vbm modifyvm $name --firmware efi --tpm-type 2.0   # syarat Windows 11');
+    s1.push('', '# Isolasi');
+    s1.push($('vNet').checked ? '& $vbm modifyvm $name --nic1 none                      # tanpa jaringan' : "& $vbm modifyvm $name --nic1 nat                       # jaringan NAT (TIDAK terisolasi)");
+    if ($('vClip').checked) s1.push('& $vbm modifyvm $name --clipboard' + (old ? '' : '-mode') + ' disabled     # tanpa clipboard bersama');
+    if ($('vDnd').checked) s1.push('& $vbm modifyvm $name --' + (old ? 'draganddrop' : 'drag-and-drop') + ' disabled       # tanpa seret file host-VM');
+    if ($('vAudio').checked) s1.push('& $vbm modifyvm $name --audio' + (old ? '' : '-driver') + ' none            # tanpa audio');
+    if ($('v3d').checked) s1.push('& $vbm modifyvm $name --' + (old ? 'accelerate3d' : 'accelerate-3d') + ' off            # tanpa akselerasi 3D');
+    s1.push('# Folder bersama: tidak dibuat sama sekali', '',
+      '# Disk dan DVD',
+      '& $vbm createmedium disk --filename $disk --size ' + (disk * 1024) + ' --format VDI',
+      "& $vbm storagectl $name --name 'SATA' --add sata --controller IntelAhci",
+      "& $vbm storageattach $name --storagectl 'SATA' --port 0 --device 0 --type hdd --medium $disk",
+      "& $vbm storagectl $name --name 'IDE' --add ide",
+      "if ($iso -and (Test-Path $iso)) {",
+      "  & $vbm storageattach $name --storagectl 'IDE' --port 0 --device 0 --type dvddrive --medium $iso",
+      '} else {',
+      "  Write-Host 'ISO tidak ditemukan. Pasang lewat menu Devices > Optical Drives setelah VM dijalankan.' -ForegroundColor Yellow",
+      "  & $vbm storageattach $name --storagectl 'IDE' --port 0 --device 0 --type dvddrive --medium emptydrive",
+      '}', '',
+      "Write-Host \"VM '$name' siap. Jalankan: & `\"$vbm`\" startvm $name\" -ForegroundColor Green",
+      'Write-Host \'Pasang Windows, matikan VM, lalu jalankan skrip 2.\'');
+
+    var state = [
+      '$state = (& $vbm showvminfo $name --machinereadable | Select-String \'^VMState=\').ToString()'
+    ];
+    var s2 = ['# 2. Setelah Windows selesai terpasang: simpan snapshot "bersih"', '# Matikan VM lebih dulu (Start > Shut down di dalam Windows).'].concat(common, state, [
+      "if ($state -notmatch 'poweroff') { Write-Host 'Matikan VM dulu, lalu ulangi.' -ForegroundColor Red; exit 1 }",
+      "& $vbm storageattach $name --storagectl 'IDE' --port 0 --device 0 --type dvddrive --medium emptydrive",
+      '& $vbm modifyvm $name --boot1 disk --boot2 none --boot3 none --boot4 none',
+      "& $vbm snapshot $name take 'bersih' --description 'Windows bersih sebelum menguji file'",
+      "Write-Host 'Snapshot bersih tersimpan. Uji file di VM, lalu jalankan skrip 3.' -ForegroundColor Green"
+    ]);
+
+    var s3 = ['# 3. Setelah selesai menguji: buang semua perubahan, kembali ke "bersih"'].concat(common, state, [
+      "if ($state -notmatch 'poweroff') { & $vbm controlvm $name poweroff; Start-Sleep -Seconds 3 }",
+      "& $vbm snapshot $name restore 'bersih'",
+      "Write-Host 'VM kembali ke keadaan bersih.' -ForegroundColor Green"
+    ]);
+
+    return [
+      { name: '1-buat-vm.ps1', text: s1.join('\n') },
+      { name: '2-snapshot-bersih.ps1', text: s2.join('\n') },
+      { name: '3-kembalikan-vm.ps1', text: s3.join('\n') }
+    ];
+  }
+
+  function render() {
+    var s = scripts();
+    $('vOut').textContent = s[tab].text;
+    document.querySelectorAll('[data-vtab]').forEach(function (b) {
+      b.classList.toggle('on', +b.dataset.vtab === tab);
+      b.setAttribute('aria-pressed', +b.dataset.vtab === tab);
+    });
+    $('vWarn').hidden = $('vNet').checked;
+    var old = $('vVer').value === '6';
+    $('vNote11').hidden = $('vOs').value !== 'win11' || old;
+    $('vNote6').hidden = !old;
+    $('vNoNet').hidden = !($('vNet').checked);
+  }
+
+  /* zip (tanpa kompresi) berisi beberapa berkas */
+  var CRC = (function () { var t = []; for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(b) { var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zip(files) {
+    var enc = new TextEncoder(), date = ((2026 - 1980) << 9) | (1 << 5) | 1;
+    var ents = files.map(function (f) { var nm = enc.encode(f.name), d = enc.encode('\uFEFF' + f.text.replace(/\n/g, '\r\n') + '\r\n'); return { nm: nm, d: d, crc: crc32(d) }; });
+    var size = 22, i;
+    ents.forEach(function (e) { size += 30 + e.nm.length + e.d.length + 46 + e.nm.length; });
+    var buf = new ArrayBuffer(size), v = new DataView(buf), u = new Uint8Array(buf), p = 0;
+    function w32(x) { v.setUint32(p, x, true); p += 4; } function w16(x) { v.setUint16(p, x, true); p += 2; }
+    ents.forEach(function (e) {
+      e.off = p;
+      w32(0x04034b50); w16(20); w16(0x0800); w16(0); w16(0); w16(date); w32(e.crc); w32(e.d.length); w32(e.d.length); w16(e.nm.length); w16(0);
+      u.set(e.nm, p); p += e.nm.length; u.set(e.d, p); p += e.d.length;
+    });
+    var cd = p;
+    ents.forEach(function (e) {
+      w32(0x02014b50); w16(20); w16(20); w16(0x0800); w16(0); w16(0); w16(date); w32(e.crc); w32(e.d.length); w32(e.d.length); w16(e.nm.length); w16(0); w16(0); w16(0); w16(0); w32(0); w32(e.off);
+      u.set(e.nm, p); p += e.nm.length;
+    });
+    var cdSize = p - cd;
+    w32(0x06054b50); w16(0); w16(0); w16(ents.length); w16(ents.length); w32(cdSize); w32(cd); w16(0);
+    return buf;
+  }
+
+  function msg(t, ok) { var m = $('vMsg'); m.style.color = ok ? 'var(--ok)' : 'var(--bad)'; m.textContent = t; setTimeout(function () { m.textContent = ''; }, 3500); }
+
+  document.querySelectorAll('[data-vtab]').forEach(function (b) { b.addEventListener('click', function () { tab = +b.dataset.vtab; render(); }); });
+  ['vName', 'vVer', 'vOs', 'vRam', 'vCpu', 'vDisk', 'vIso', 'vNet', 'vClip', 'vDnd', 'vAudio', 'v3d'].forEach(function (id) {
+    $(id).addEventListener('input', render); $(id).addEventListener('change', render);
+  });
+  $('vCopy').addEventListener('click', function () {
+    var t = $('vOut').textContent;
+    function sel() { var r = document.createRange(); r.selectNodeContents($('vOut')); var g = getSelection(); g.removeAllRanges(); g.addRange(r); msg('Teks dipilih: tekan Ctrl+C', true); }
+    try { navigator.clipboard.writeText(t).then(function () { msg('Tersalin', true); }, sel); } catch (e) { sel(); }
+  });
+  if (window.claude && claude.use) claude.use('downloads').then(function (dl) {
+    if (!dl) return;
+    $('vZip').hidden = false;
+    $('vZip').addEventListener('click', function () {
+      dl.save({ filename: 'skrip-virtualbox.zip', data: zip(scripts()) }).then(
+        function () { msg('Tersimpan', true); },
+        function (e) { if (e && e.code === 'declined') { msg('Dibatalkan', true); } else { msg('Gagal menyimpan (' + (e && e.code || 'error') + ')', false); } });
+    });
+  }, function () {});
+  render();
 })();
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
