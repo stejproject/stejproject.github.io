@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Perisai Scan</title>
-<meta name="claude:search" content="Pemindai antivirus berbasis web. Tempel URL, hash, atau isi skrip dan hasil deteksi muncul langsung, atau seret file untuk diperiksa di browser tanpa unggah. Ada tombol buka laporan VirusTotal untuk tiap hash dan URL, dan daftar tautan pemindai endpoint serta EDR. Mirip scanner malware ringan atau pengecek phishing.">
+<meta name="claude:search" content="Pemindai antivirus berbasis web. Tempel URL, hash, atau isi skrip dan hasil deteksi muncul langsung, atau seret file untuk diperiksa di browser tanpa unggah. Ada tombol buka laporan VirusTotal dan pencarian ANY.RUN untuk tiap hash, dan daftar tautan pemindai endpoint serta EDR. Mirip scanner malware ringan atau pengecek phishing.">
 <link rel="shortcut icon" href="https://stejproject.github.io/favicon-128.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -72,7 +72,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
         .ext a{color:var(--accent)}
       </style>
       <label for="quick-in">Deteksi langsung</label>
-      <textarea id="quick-in" spellcheck="false" autocomplete="off" placeholder="Tempel URL, domain, hash file (MD5, SHA-1, SHA-256), atau isi skrip. Hasil muncul otomatis."></textarea>
+      <textarea id="quick-in" spellcheck="false" autocomplete="off" placeholder="Tempel URL, domain, hash file (MD5, SHA-1, SHA-256), tautan atau ID tugas ANY.RUN, atau isi skrip. Hasil muncul otomatis."></textarea>
       <div class="hint">Atau tekan Ctrl+V di mana saja pada halaman ini untuk menempel file dari klipboard.</div>
       <div id="quick" aria-live="polite"></div>
     </div>
@@ -169,7 +169,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
         <li>Ini pemindai heuristik, bukan pengganti antivirus lengkap di perangkat Anda.</li>
         <li>Tidak ada database ribuan signature dan tidak ada perlindungan real-time.</li>
         <li>Arsip berpassword tidak bisa dibuka isinya.</li>
-        <li>Hasil "tidak ada indikasi" bukan jaminan aman. Untuk file penting, buka laporan VirusTotal dari tombol di tiap kartu. Halaman ini tidak bisa memanggil API VirusTotal langsung, jadi laporannya terbuka di tab baru.</li>
+        <li>Hasil "tidak ada indikasi" bukan jaminan aman. Untuk file penting, buka laporan VirusTotal dari tombol di tiap kartu. Halaman ini tidak bisa memanggil API VirusTotal atau ANY.RUN langsung, jadi laporannya terbuka di tab baru. Pencarian ANY.RUN memakai halaman Public Submissions mereka.</li>
       </ul>
     </div>
   </div>
@@ -407,6 +407,24 @@ function analyzeURL(raw){
   return{title:u.href,meta:'Domain induk: '+reg.join('.'),f,verdict,url:u.href};
 }
 
+/* ---------- ANY.RUN ---------- */
+const ANYHASH='https://app.any.run/submissions/#filehash:';
+const UUIDRE='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+/* Mengenali tautan tugas ANY.RUN (app.any.run/tasks/UUID), UUID polos, atau app.any.run/tasks/HASH */
+function parseAnyRun(v){
+  v=v.trim();
+  let m=v.match(new RegExp('^(?:https?:\\/\\/)?(?:app\\.)?any\\.run\\/tasks\\/('+UUIDRE+')(?:[\\/?#].*)?$','i'));
+  if(!m)m=v.match(new RegExp('^('+UUIDRE+')$','i'));
+  if(m)return{task:m[1].toLowerCase()};
+  m=v.match(/^(?:https?:\/\/)?(?:app\.)?any\.run\/tasks\/([a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})(?:[\/?#].*)?$/i);
+  if(m)return{hash:m[1].toLowerCase()};
+  return null;
+}
+function analyzeAnyTask(id){
+  return{title:id,meta:'Tugas ANY.RUN',verdict:'unk',anyTask:'https://app.any.run/tasks/'+id+'/',
+    f:[{sev:'info',t:'Laporan sandbox ANY.RUN',d:'Ini laporan hasil menjalankan sampel di sandbox interaktif. Buka untuk melihat verdict, proses, koneksi jaringan, dan tangkapan layar. Laporan tugas publik dapat dibuka tanpa akun. Halaman ini tidak membaca isi laporannya.'}]};
+}
+
 /* ---------- tampilan ---------- */
 const VLABEL={ok:'Tidak ada indikasi',warn:'Mencurigakan',bad:'Berbahaya',wait:'Memindai…',unk:'Cek di VirusTotal'};
 function cardHTML(r){
@@ -416,11 +434,14 @@ function cardHTML(r){
   let extra='';
   if(r.h256){
     extra='<div class="hashes">'
-     +'<div><em>SHA-256</em><code>'+r.h256+'</code><button class="mini" data-copy="'+r.h256+'" type="button">Salin</button><a class="mini" target="_blank" rel="noopener" href="https://www.virustotal.com/gui/search?query='+r.h256+'">Buka laporan VirusTotal</a></div>'
+     +'<div><em>SHA-256</em><code>'+r.h256+'</code><button class="mini" data-copy="'+r.h256+'" type="button">Salin</button><a class="mini" target="_blank" rel="noopener" href="https://www.virustotal.com/gui/search?query='+r.h256+'">Buka laporan VirusTotal</a><a class="mini" target="_blank" rel="noopener" href="'+ANYHASH+r.h256+'">Cari di ANY.RUN</a></div>'
      +'<div><em>SHA-1</em><code>'+r.h1+'</code><button class="mini" data-copy="'+r.h1+'" type="button">Salin</button></div></div>';
   }
   if(r.vt){
-    extra='<div class="ext"><a target="_blank" rel="noopener" href="'+r.vt+'">Buka laporan VirusTotal</a><button class="mini" data-copy="'+esc(r.title)+'" type="button">Salin hash</button></div>';
+    extra='<div class="ext"><a target="_blank" rel="noopener" href="'+r.vt+'">Buka laporan VirusTotal</a>'+(r.any?'<a target="_blank" rel="noopener" href="'+r.any+'">Cari di ANY.RUN</a>':'')+'<button class="mini" data-copy="'+esc(r.title)+'" type="button">Salin hash</button></div>';
+  }
+  if(r.anyTask){
+    extra='<div class="ext"><a target="_blank" rel="noopener" href="'+r.anyTask+'">Buka tugas di ANY.RUN</a><button class="mini" data-copy="'+esc(r.title)+'" type="button">Salin ID</button></div>';
   }
   if(r.url){
     extra='<div class="ext"><a target="_blank" rel="noopener" href="https://transparencyreport.google.com/safe-browsing/search?url='+encodeURIComponent(r.url)+'">Cek di Google Safe Browsing</a>'
@@ -473,7 +494,7 @@ function analyzeHash(h){
   if(KNOWN[h])f.push({sev:'critical',t:'Hash file uji EICAR',d:'Ini hash file uji standar antivirus. Tidak berbahaya, tetapi semua antivirus akan menandainya.'});
   if(h.length===64&&blocklist.has(h))f.push({sev:'critical',t:'Cocok dengan daftar hash terlarang Anda',d:'Hash ini ada di daftar yang Anda simpan.'});
   if(!f.length)f.push({sev:'info',t:'Tidak ada di daftar lokal',d:'Pemindai ini tidak punya database reputasi online. Buka laporan VirusTotal untuk melihat hasil puluhan mesin antivirus.'});
-  return{title:h,meta:'Hash '+algo,f,verdict:f[0].sev==='critical'?'bad':'unk',vt:'https://www.virustotal.com/gui/search?query='+h};
+  return{title:h,meta:'Hash '+algo,f,verdict:f[0].sev==='critical'?'bad':'unk',vt:'https://www.virustotal.com/gui/search?query='+h,any:ANYHASH+h};
 }
 let qTok=0;
 async function quick(raw){
@@ -481,7 +502,10 @@ async function quick(raw){
   if(!v){box.innerHTML='';return;}
   let r;
   try{
-    if(/^([a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(v))r=analyzeHash(v.toLowerCase());
+    const any=parseAnyRun(v);
+    if(any&&any.task)r=analyzeAnyTask(any.task);
+    else if(any&&any.hash)r=analyzeHash(any.hash);
+    else if(/^([a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(v))r=analyzeHash(v.toLowerCase());
     else if(!/\s/.test(v)&&(/^[a-z][a-z0-9+.-]*:\/\//i.test(v)||/^[^\s\/]+\.[a-z]{2,}([\/:?#]|$)/i.test(v)))r=analyzeURL(v);
     else if(v.length>=8){r=await scanFile(new File([v],'teks-tempelan.txt'));r.title='Teks yang ditempel';}
     else{box.innerHTML='<p class="hint" style="margin:0">Tempel URL, domain, hash, atau isi skrip yang lebih panjang.</p>';return;}
