@@ -1,7 +1,7 @@
 {
   "skema": "stej-berbahaya",
   "versi": 1,
-  "diperbarui": "2026-12-26T00:00:00.000Z",
+  "diperbarui": "2026-12-26T23:21:18.920Z",
   "entri": [
     {
       "id": "seed-eicar-sha256",
@@ -38,6 +38,15 @@
       "sumber": "ANY.RUN Public Submissions",
       "catatan": "Ditandai Malicious activity (tag phishing) pada tugas 23-24 Des 2026. Periksa ulang sebelum dipercaya.",
       "ditambahkan": "2026-12-26T00:00:00.000Z"
+    },
+    {
+      "id": "59f83c48-e260-49ba-9690-f267566bf391",
+      "jenis": "hash",
+      "nilai": "9b2e03c89978fc599b0dd86c073e59ecbd0986a4918a6a14556018955d1b2ca8",
+      "tingkat": "kritis",
+      "sumber": "VirusTotal",
+      "catatan": "WINWORD.exe peexe overlay obfuscated detect-debug-environment self-delete persistence The sample is a Remote Access Trojan (RAT) equipped with a backdoor command-and-control (C2) dispatcher, remote shell capabilities, and surveillance features. It establishes persistence via the 'SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run' registry key, dynamically resolves WinInet functions for HTTP POST-based C2 communication, and uses XOR (key 0x42) and LZ-style compression for network payloads. It feature",
+      "ditambahkan": "2026-12-26T23:21:18.920Z"
     }
   ]
 }
