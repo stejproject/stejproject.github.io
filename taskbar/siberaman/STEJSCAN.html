@@ -536,7 +536,7 @@ function fromCVEorg(j,id){
   const all=[c].concat((j.containers.adp)||[]);
   for(const x of all)for(const m of (x.metrics||[])){const k=Object.keys(m).find(k=>/^cvssV/.test(k));if(k&&m[k].baseScore!=null){score=m[k].baseScore;vec=m[k].vectorString||'';break;}}
   const md=j.cveMetadata||{};
-  return{id:md.cveId||id,desc:d?d.value:'',score,vec,pub:md.datePublished,mod:md.dateUpdated,kev:false,sumber:'CVE.org'};
+  return{id:md.cveId||id,desc:d?d.value:'',score,vec,pub:md.datePublished,mod:md.dateUpdated,kev:false,sumber:'cvelistV5 (CVE.org)'};
 }
 function cveCardHTML(id,info,status){
   let h='<div class="chead"><span><b>'+esc(id)+'</b>';
@@ -552,23 +552,24 @@ function cveCardHTML(id,info,status){
     h+='<p class="hint" style="margin:0">'+(info.pub?'Terbit '+esc(info.pub.slice(0,10))+'. ':'')+(info.mod?'Diubah '+esc(info.mod.slice(0,10))+'. ':'')+(info.vec?'Vektor: '+esc(info.vec)+'. ':'')+'Sumber: '+esc(info.sumber)+'.</p>';
   }else h+='<p class="hint" style="margin:0">'+esc(status)+'</p>';
   h+=cveLinks(id);
-  h+='<p class="hint" style="margin:0">Data dari NVD API dan CVE.org; tidak disahkan atau disertifikasi oleh NVD.</p>';
+  h+='<p class="hint" style="margin:0">Data utama dari CVEProject/cvelistV5, cadangan NVD API (tidak disahkan atau disertifikasi oleh NVD).</p>';
   return h;
 }
 async function lookupCVE(id,box,tok){
   id=id.toUpperCase();
   const set=(info,st,cls)=>{if(tok!==qTok)return;box.innerHTML='<article class="card '+(cls||'unk')+'">'+cveCardHTML(id,info,st)+'</article>';};
-  set(null,'Mengambil data CVE dari NVD…');
+  set(null,'Mengambil data CVE dari cvelistV5…');
   let info=null,nf=false;
+  const m=id.match(/^CVE-(\d{4})-(\d+)$/),grp=Math.floor(parseInt(m[2],10)/1000)+'xxx';
   const tries=[
-    ['https://services.nvd.nist.gov/rest/json/cves/2.0?cveId='+encodeURIComponent(id),fromNVD],
-    ['https://cveawg.mitre.org/api/cve/'+encodeURIComponent(id),fromCVEorg]
+    ['https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/'+m[1]+'/'+grp+'/'+id+'.json',fromCVEorg],
+    ['https://services.nvd.nist.gov/rest/json/cves/2.0?cveId='+encodeURIComponent(id),fromNVD]
   ];
   for(const [u,fn] of tries){
     try{const j=await getJSON(u);if(j.notFound){nf=true;continue;}info=fn(j,id);if(info)break;}catch(e){}
   }
   if(info){const sv=info.score!=null?sevOf(info.score):'';set(info,'',sv==='critical'||sv==='high'?'bad':sv==='medium'?'warn':'unk');}
-  else set(null,nf?'ID ini tidak ditemukan di NVD atau CVE.org. Periksa penulisannya, atau CVE mungkin masih dicadangkan.':'Ringkasan tidak bisa diambil (jaringan, batas permintaan NVD 5 per 30 detik, atau browser memblokir). Gunakan tautan resmi di bawah.');
+  else set(null,nf?'ID ini tidak ditemukan di NVD atau CVE.org. Periksa penulisannya, atau CVE mungkin masih dicadangkan.':'Ringkasan tidak bisa diambil (jaringan, atau browser memblokir). Gunakan tautan resmi di bawah.');
 }
 let qTok=0;
 async function quick(raw){
