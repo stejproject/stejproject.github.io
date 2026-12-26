@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Database Berbahaya — Perisai Scan</title>
 <meta name="claude:search" content="Pengelola database hash, domain, URL, dan IP yang dianggap berbahaya untuk Perisai Scan. Tambah, ubah, hapus, cari, impor, dan ekspor file berbahaya.json. Data dipakai langsung oleh pemindai STEJSCAN.">
+<link rel="shortcut icon" href="https://stejproject.github.io/favicon-128.ico">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 :root{--bg:#eef2f4;--surface:#fff;--ink:#13202a;--muted:#566877;--line:#d5dde3;--accent:#0b6e75;--accent-ink:#fff;--ok:#1a7f4b;--warn:#a86400;--bad:#c42b2b;--tint:#e4f1f2;
@@ -69,6 +70,21 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 .how ol{margin:0;padding-left:20px}
 .how li{margin:4px 0}
 .how code{font:13px var(--mono);background:var(--tint);padding:1px 6px;border-radius:4px}
+
+.gh{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.gh h2{margin:0;font-size:16px}
+.gh .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.gh .g2{grid-template-columns:1fr}}
+.gh label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:500}
+.gh input[type=text],.gh input[type=password]{width:100%;font:14px var(--mono)}
+.gh .chk{flex-direction:row;align-items:center;gap:8px;font-weight:400}
+.gh .st{font-size:14px;min-height:1.4em;overflow-wrap:anywhere}
+.gh .st.ok{color:var(--ok)}.gh .st.bad{color:var(--bad)}
+.gh details{font-size:13.5px;color:var(--muted)}
+.gh details a{color:var(--accent)}
+.gh details ol{margin:6px 0 0;padding-left:20px}
+.dirty{display:inline-block;margin-left:8px;font:600 12px var(--font);color:var(--warn);border:1px solid currentColor;border-radius:99px;padding:2px 10px}
+.dirty[hidden]{display:none}
 </style>
 <main class="wrap">
   <header class="top">
@@ -107,6 +123,35 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <button class="btn" id="bRepo" type="button">Pakai versi repo</button>
     <button class="btn danger" id="bClear" type="button">Kosongkan semua</button>
   </div>
+
+  <section class="gh" id="gh" aria-labelledby="ghT">
+    <h2 id="ghT">Simpan permanen ke GitHub <span class="dirty" id="dirty" hidden>Belum disimpan ke GitHub</span></h2>
+    <div class="g2">
+      <label>Pemilik (user/organisasi)<input type="text" id="gOwner" autocomplete="off" spellcheck="false"></label>
+      <label>Nama repo<input type="text" id="gRepo" autocomplete="off" spellcheck="false"></label>
+      <label>Path file di repo<input type="text" id="gPath" autocomplete="off" spellcheck="false"></label>
+      <label>Branch<input type="text" id="gBranch" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <label>Personal access token<input type="password" id="gToken" autocomplete="off" spellcheck="false" placeholder="github_pat_..."></label>
+    <label class="chk"><input type="checkbox" id="gRemember"> Ingat token di browser ini (kurang aman, lihat catatan)</label>
+    <div class="bar">
+      <button class="btn" id="gTest" type="button">Uji koneksi</button>
+      <button class="btn primary" id="gPush" type="button">Simpan ke GitHub</button>
+      <button class="btn" id="gPull" type="button">Muat dari GitHub</button>
+      <button class="btn" id="gForget" type="button">Lupakan token</button>
+    </div>
+    <div class="st" id="gStat" role="status" aria-live="polite"></div>
+    <details>
+      <summary>Cara membuat token dan catatan keamanan</summary>
+      <ol>
+        <li>Buka <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">halaman pembuatan token GitHub</a> (login dulu kalau diminta).</li>
+        <li>Repository access: <b>Only select repositories</b>, pilih repo situs ini saja. Permissions, Repository permissions: <b>Contents: Read and write</b>. Jangan beri izin lain.</li>
+        <li>Pilih masa berlaku pendek (misalnya 30 hari), salin token, tempel di atas.</li>
+        <li>Token hanya disimpan di memori halaman ini sampai Anda menutup tab. Kalau mencentang "Ingat", token ditulis ke localStorage yang dipakai bersama semua halaman di <code>stejproject.github.io</code>, jadi skrip apa pun di situs itu bisa membacanya. Pakai hanya di perangkat pribadi.</li>
+        <li>Setiap "Simpan ke GitHub" membuat satu commit baru yang mengganti isi file. Situs GitHub Pages butuh sekitar satu menit untuk memperbarui.</li>
+      </ol>
+    </details>
+  </section>
 
   <section class="how">
     <h2>Menyambungkan ke Perisai Scan</h2>
@@ -160,7 +205,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   var db = BDB.emptyDB(), src = 'kosong', loadErr = '', editId = null, jenisManual = false, saveFailed = false;
 
   function toast(t) { var e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true; }, 2600); }
-  function persist() { saveFailed = !BDB.save(db); src = 'lokal'; if (saveFailed) toast('Browser menolak menyimpan. Ekspor JSON agar tidak hilang.'); render(); }
+  function persist() { saveFailed = !BDB.save(db); src = 'lokal'; if (typeof setDirty === 'function') setDirty(true); if (saveFailed) toast('Browser menolak menyimpan. Ekspor JSON agar tidak hilang.'); render(); }
   function fmtDate(s) { try { return new Date(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
@@ -282,7 +327,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     confirmBox('Pakai versi repo', [el('p', null, 'Salinan di browser ini dihapus dan berbahaya.json dari repo dimuat ulang. Perubahan yang belum Anda ekspor akan hilang.')],
       [{ label: 'Batal' }, { label: 'Pakai versi repo', cls: 'primary', fn: function () {
         BDB.clearLocal();
-        BDB.fetchRepo().then(function (d) { db = d; src = 'repo'; loadErr = ''; render(); toast('Dimuat dari repo'); })
+        BDB.fetchRepo().then(function (d) { db = d; src = 'repo'; loadErr = ''; setDirty(false); render(); toast('Dimuat dari repo'); })
           .catch(function (e) { db = BDB.emptyDB(); src = 'kosong'; loadErr = e.message; render(); toast('Gagal memuat berbahaya.json'); });
       } }]);
   });
@@ -317,6 +362,132 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   });
 
   ['q', 'fj', 'ft'].forEach(function (id) { $(id).addEventListener('input', render); });
+
+  /* ---------- simpan permanen ke GitHub (Contents API) ---------- */
+  var GH_KEY = 'stej-gh-cfg-v1', GH_TOK = 'stej-gh-token-v1', dirty = false, ghBusy = false, token = '';
+  function setDirty(v) { dirty = v; $('dirty').hidden = !v; }
+  function guessCfg() {
+    var h = location.hostname, parts = location.pathname.split('/').filter(Boolean);
+    if (parts.length && /\.[a-z0-9]+$/i.test(parts[parts.length - 1])) parts.pop();
+    var owner = /\.github\.io$/i.test(h) ? h.replace(/\.github\.io$/i, '') : '';
+    var repo = parts.length ? parts[0] : (owner ? owner + '.github.io' : '');
+    var path = parts.slice(1).concat(['berbahaya.json']).join('/');
+    if (!parts.length) path = 'berbahaya.json';
+    return { owner: owner, repo: repo, path: path, branch: 'main' };
+  }
+  function loadCfg() {
+    var c = guessCfg();
+    try { var s = JSON.parse(localStorage.getItem(GH_KEY) || 'null'); if (s) ['owner', 'repo', 'path', 'branch'].forEach(function (k) { if (typeof s[k] === 'string' && s[k]) c[k] = s[k]; }); } catch (e) {}
+    $('gOwner').value = c.owner; $('gRepo').value = c.repo; $('gPath').value = c.path; $('gBranch').value = c.branch;
+    try { var t = localStorage.getItem(GH_TOK); if (t) { token = t; $('gToken').value = t; $('gRemember').checked = true; } } catch (e) {}
+  }
+  function cfg() {
+    return { owner: $('gOwner').value.trim(), repo: $('gRepo').value.trim(), path: $('gPath').value.trim().replace(/^\/+/, ''), branch: $('gBranch').value.trim() || 'main' };
+  }
+  function saveCfg() {
+    try { localStorage.setItem(GH_KEY, JSON.stringify(cfg())); } catch (e) {}
+    token = $('gToken').value.trim();
+    try { if ($('gRemember').checked && token) localStorage.setItem(GH_TOK, token); else localStorage.removeItem(GH_TOK); } catch (e) {}
+  }
+  function gst(t, cls) { var e = $('gStat'); e.textContent = t; e.className = 'st' + (cls ? ' ' + cls : ''); }
+  function ghValid(c) {
+    if (!/^[A-Za-z0-9-]{1,39}$/.test(c.owner)) return 'Nama pemilik tidak valid.';
+    if (!/^[A-Za-z0-9._-]{1,100}$/.test(c.repo)) return 'Nama repo tidak valid.';
+    if (!c.path || /(^|\/)\.\.(\/|$)/.test(c.path) || /[?#\\]/.test(c.path)) return 'Path file tidak valid.';
+    if (!/^[^\s~^:?*\[\\]{1,200}$/.test(c.branch)) return 'Nama branch tidak valid.';
+    if (!token) return 'Tempel personal access token dulu.';
+    if (!/^[\x21-\x7e]+$/.test(token)) return 'Token mengandung karakter yang tidak valid.';
+    return '';
+  }
+  function ghUrl(c) { return 'https://api.github.com/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo) + '/contents/' + c.path.split('/').map(encodeURIComponent).join('/'); }
+  function ghHeaders(extra) {
+    var h = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (extra) for (var k in extra) h[k] = extra[k];
+    return h;
+  }
+  function ghErr(r, body) {
+    var m = body && body.message ? ' (' + body.message + ')' : '';
+    if (r.status === 401) return 'Token ditolak atau sudah kedaluwarsa' + m + '.';
+    if (r.status === 403) return 'Akses ditolak atau batas permintaan tercapai' + m + '. Pastikan token punya Contents: Read and write untuk repo ini.';
+    if (r.status === 404) return 'Repo, branch, atau path tidak ditemukan' + m + '. Untuk repo privat, 404 juga berarti token tidak punya akses ke repo itu.';
+    if (r.status === 409 || r.status === 422) return 'Konflik versi' + m + '. File di GitHub berubah sejak terakhir dibaca. Klik "Uji koneksi" lalu coba lagi.';
+    return 'GitHub membalas HTTP ' + r.status + m + '.';
+  }
+  function ghFetch(url, opt) {
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 20000);
+    opt.signal = c.signal;
+    return fetch(url, opt).finally(function () { clearTimeout(t); });
+  }
+  function ghMeta(c) {
+    return ghFetch(ghUrl(c) + '?ref=' + encodeURIComponent(c.branch), { headers: ghHeaders(), cache: 'no-store' }).then(function (r) {
+      if (r.status === 404) return { missing: true };
+      return r.json().catch(function () { return {}; }).then(function (b) {
+        if (!r.ok) throw new Error(ghErr(r, b));
+        if (Array.isArray(b) || b.type !== 'file') throw new Error('Path itu bukan file.');
+        return { sha: b.sha, size: b.size };
+      });
+    });
+  }
+  function utf8b64(str) {
+    var bytes = new TextEncoder().encode(str), bin = '', i;
+    for (i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function ghGuard(fn) {
+    if (ghBusy) return;
+    saveCfg(); var c = cfg(), v = ghValid(c);
+    if (v) { gst(v, 'bad'); return; }
+    ghBusy = true; ['gTest', 'gPush', 'gPull'].forEach(function (i) { $(i).disabled = true; });
+    gst('Menghubungi GitHub…');
+    Promise.resolve().then(function () { return fn(c); })
+      .catch(function (e) { gst(e && e.name === 'AbortError' ? 'GitHub tidak menjawab dalam 20 detik.' : (e && e.message ? (e instanceof TypeError ? 'Tidak bisa menjangkau GitHub (jaringan atau diblokir browser).' : e.message) : 'Gagal.'), 'bad'); })
+      .then(function () { ghBusy = false; ['gTest', 'gPush', 'gPull'].forEach(function (i) { $(i).disabled = false; }); });
+  }
+  $('gTest').addEventListener('click', function () {
+    ghGuard(function (c) {
+      return ghMeta(c).then(function (m) {
+        gst(m.missing ? 'Terhubung. File belum ada di repo; "Simpan ke GitHub" akan membuatnya.' : 'Terhubung. File ditemukan (' + m.size + ' byte).', 'ok');
+      });
+    });
+  });
+  $('gPush').addEventListener('click', function () {
+    ghGuard(function (c) {
+      var body = BDB.toJSON(db);
+      return ghMeta(c).then(function (m) {
+        var payload = { message: 'Perbarui database berbahaya (' + db.entri.length + ' entri)', content: utf8b64(body), branch: c.branch };
+        if (!m.missing) payload.sha = m.sha;
+        return ghFetch(ghUrl(c), { method: 'PUT', headers: ghHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload) }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (b) {
+            if (!r.ok) throw new Error(ghErr(r, b));
+            setDirty(false); src = 'repo'; render();
+            gst('Tersimpan permanen: ' + db.entri.length + ' entri di ' + c.owner + '/' + c.repo + '@' + c.branch + (b.commit && b.commit.sha ? ', commit ' + String(b.commit.sha).slice(0, 7) : '') + '. GitHub Pages butuh sekitar satu menit untuk memperbarui.', 'ok');
+            toast('Tersimpan ke GitHub');
+          });
+        });
+      });
+    });
+  });
+  $('gPull').addEventListener('click', function () {
+    if (dirty && !window.confirm('Ada perubahan yang belum disimpan ke GitHub. Memuat akan menimpa salinan di browser ini. Lanjutkan?')) return;
+    ghGuard(function (c) {
+      return ghFetch(ghUrl(c) + '?ref=' + encodeURIComponent(c.branch), { headers: ghHeaders({ 'Accept': 'application/vnd.github.raw+json' }), cache: 'no-store' }).then(function (r) {
+        if (!r.ok) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(ghErr(r, b)); });
+        return r.text();
+      }).then(function (t) {
+        var j; try { j = JSON.parse(t); } catch (e) { throw new Error('Isi file di GitHub bukan JSON yang valid.'); }
+        var n = BDB.normalizeDB(j);
+        db = n.db; BDB.save(db); src = 'repo'; setDirty(false); render();
+        gst('Dimuat dari GitHub: ' + db.entri.length + ' entri' + (n.ditolak.length ? ', ' + n.ditolak.length + ' ditolak' : '') + '.', 'ok');
+      });
+    });
+  });
+  $('gForget').addEventListener('click', function () {
+    token = ''; $('gToken').value = ''; $('gRemember').checked = false;
+    try { localStorage.removeItem(GH_TOK); } catch (e) {}
+    gst('Token dilupakan.', 'ok');
+  });
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  loadCfg();
 
   BDB.load().then(function (r) { db = r.db; src = r.sumber; loadErr = r.error || ''; render(); });
   render();
