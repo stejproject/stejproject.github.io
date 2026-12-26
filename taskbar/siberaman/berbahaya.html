@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Database Berbahaya — Perisai Scan</title>
+<meta name="claude:search" content="Pengelola database hash, domain, URL, dan IP yang dianggap berbahaya untuk Perisai Scan. Tambah, ubah, hapus, cari, impor, dan ekspor file berbahaya.json. Data dipakai langsung oleh pemindai STEJSCAN.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eef2f4;--surface:#fff;--ink:#13202a;--muted:#566877;--line:#d5dde3;--accent:#0b6e75;--accent-ink:#fff;--ok:#1a7f4b;--warn:#a86400;--bad:#c42b2b;--tint:#e4f1f2;
+--font:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1519;--surface:#161f25;--ink:#e5edf2;--muted:#94a6b3;--line:#27343c;--accent:#4cc3cc;--accent-ink:#0a1417;--ok:#4cc38a;--warn:#e3a43c;--bad:#f27070;--tint:#13292d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 64px;display:flex;flex-direction:column;gap:16px}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top h1{margin:0;font-size:24px;font-weight:600;letter-spacing:-.01em}
+.top p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.top .back{margin-left:auto;color:var(--accent);font-size:14px}
+.logo{width:40px;height:40px;color:var(--accent);flex:none}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+@media (max-width:640px){.tiles{grid-template-columns:repeat(3,1fr)}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.tile b{display:block;font:500 24px var(--mono);font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.note{border:1px solid var(--line);border-left:5px solid var(--accent);background:var(--surface);border-radius:10px;padding:10px 14px;font-size:14px}
+.note.warn{border-left-color:var(--warn)}
+.note b{font-weight:600}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.bar .grow{flex:1 1 220px}
+input[type=text],input[type=search],select,textarea{font:15px var(--font);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+input[type=search]{width:100%}
+textarea{width:100%;font:13.5px/1.5 var(--mono);resize:vertical}
+.btn{font:500 14px var(--font);padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:10px 14px;display:grid;grid-template-columns:78px 1fr auto;gap:6px 12px;align-items:start}
+.row.kritis{border-left-color:#7a0c2e}.row.tinggi{border-left-color:var(--bad)}.row.sedang{border-left-color:var(--warn)}
+@media (max-width:560px){.row{grid-template-columns:1fr}}
+.jn{font:600 11px var(--font);text-transform:uppercase;letter-spacing:.05em;color:var(--accent);padding-top:4px}
+.val code{font:13px var(--mono);overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.pill{font:600 11px var(--font);padding:2px 8px;border-radius:99px;border:1px solid currentColor;margin-right:6px;white-space:nowrap}
+.pill.kritis{color:#a3123f}.pill.tinggi{color:var(--bad)}.pill.sedang{color:var(--warn)}
+.acts{display:flex;gap:6px}
+.empty{text-align:center;color:var(--muted);padding:28px 10px;background:var(--surface);border:1px dashed var(--line);border-radius:10px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:0;width:min(520px,calc(100% - 24px))}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.dlg{padding:18px;display:flex;flex-direction:column;gap:12px}
+.dlg h2{margin:0;font-size:18px}
+.dlg label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+.dlg .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dlg .foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.err{color:var(--bad);font-size:14px;min-height:1.3em}
+.hint{color:var(--muted);font-size:13px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:14px;max-width:90vw}
+.toast[hidden]{display:none}
+.how{font-size:14px;color:var(--muted)}
+.how h2{font-size:16px;color:var(--ink);margin:0 0 6px}
+.how ol{margin:0;padding-left:20px}
+.how li{margin:4px 0}
+.how code{font:13px var(--mono);background:var(--tint);padding:1px 6px;border-radius:4px}
+</style>
+<main class="wrap">
+  <header class="top">
+    <svg class="logo" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 4 7 10v12c0 11 7 18 17 22 10-4 17-11 17-22V10L24 4Z" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M17 17l14 14M31 17 17 31" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
+    <div><h1>Database berbahaya</h1><p>Hash, domain, URL, dan IP yang Anda anggap berbahaya. Dibaca langsung oleh Perisai Scan.</p></div>
+    <a class="back" href="STEJSCAN.html">← Kembali ke Perisai Scan</a>
+  </header>
+
+  <div class="tiles" id="tiles">
+    <div class="tile"><b id="c-all">0</b><span>Total</span></div>
+    <div class="tile"><b id="c-hash">0</b><span>Hash</span></div>
+    <div class="tile"><b id="c-domain">0</b><span>Domain</span></div>
+    <div class="tile"><b id="c-url">0</b><span>URL</span></div>
+    <div class="tile"><b id="c-ip">0</b><span>IP</span></div>
+  </div>
+
+  <div class="note" id="srcnote" aria-live="polite"></div>
+
+  <div class="bar">
+    <input type="search" id="q" class="grow" placeholder="Cari nilai, catatan, atau sumber" aria-label="Cari">
+    <select id="fj" aria-label="Filter jenis"><option value="">Semua jenis</option><option value="hash">Hash</option><option value="domain">Domain</option><option value="url">URL</option><option value="ip">IP</option></select>
+    <select id="ft" aria-label="Filter tingkat"><option value="">Semua tingkat</option><option value="kritis">Kritis</option><option value="tinggi">Tinggi</option><option value="sedang">Sedang</option></select>
+  </div>
+  <div class="bar">
+    <button class="btn primary" id="bAdd" type="button">+ Tambah entri</button>
+    <button class="btn" id="bBulk" type="button">Tempel banyak</button>
+    <span style="flex:1"></span>
+    <button class="btn" id="bExport" type="button">Ekspor berbahaya.json</button>
+    <button class="btn" id="bCopy" type="button">Salin JSON</button>
+    <label class="btn" for="fImport">Impor JSON</label><input type="file" id="fImport" accept=".json,application/json" hidden>
+  </div>
+
+  <div class="list" id="list" aria-live="polite"></div>
+
+  <div class="bar">
+    <button class="btn" id="bRepo" type="button">Pakai versi repo</button>
+    <button class="btn danger" id="bClear" type="button">Kosongkan semua</button>
+  </div>
+
+  <section class="how">
+    <h2>Menyambungkan ke Perisai Scan</h2>
+    <ol>
+      <li>Letakkan <code>STEJSCAN.html</code>, <code>berbahaya.html</code>, <code>berbahaya-db.js</code>, dan <code>berbahaya.json</code> di folder yang sama di GitHub Pages.</li>
+      <li>Perisai Scan memuat database ini setiap dibuka: lebih dulu salinan di browser ini (hasil edit di halaman ini), kalau belum ada, memuat <code>berbahaya.json</code> dari repo.</li>
+      <li>Supaya perubahan berlaku di semua perangkat, klik <b>Ekspor berbahaya.json</b>, ganti file di repo dengan hasil ekspor, lalu klik <b>Pakai versi repo</b> di sini.</li>
+      <li>Hash MD5 hanya cocok saat Anda menempel hash di kotak Deteksi langsung. Saat memindai file, yang dicocokkan SHA-256 dan SHA-1.</li>
+    </ol>
+  </section>
+</main>
+
+<dialog id="dForm"><form class="dlg" id="fForm" method="dialog" novalidate>
+  <h2 id="fTitle">Tambah entri</h2>
+  <label>Nilai<input type="text" id="fNilai" autocomplete="off" spellcheck="false" placeholder="hash, domain, URL, atau IP"></label>
+  <div class="two">
+    <label>Jenis<select id="fJenis"><option value="hash">Hash</option><option value="domain">Domain</option><option value="url">URL</option><option value="ip">IP</option></select></label>
+    <label>Tingkat<select id="fTingkat"><option value="kritis">Kritis</option><option value="tinggi" selected>Tinggi</option><option value="sedang">Sedang</option></select></label>
+  </div>
+  <label>Sumber<input type="text" id="fSumber" autocomplete="off" maxlength="200" placeholder="mis. VirusTotal, ANY.RUN, laporan sendiri"></label>
+  <label>Catatan<textarea id="fCatatan" rows="3" maxlength="500"></textarea></label>
+  <div class="hint" id="fHint">Jenis terisi otomatis dari nilai yang Anda ketik.</div>
+  <div class="err" id="fErr" role="alert"></div>
+  <div class="foot"><button class="btn" type="button" id="fCancel">Batal</button><button class="btn primary" type="submit">Simpan</button></div>
+</form></dialog>
+
+<dialog id="dBulk"><form class="dlg" id="fBulk" method="dialog" novalidate>
+  <h2>Tempel banyak entri</h2>
+  <label>Satu entri per baris. Tambahkan <code>|</code> untuk catatan.<textarea id="bText" rows="8" spellcheck="false" placeholder="44d88612fea8a8f36de82e1278abb02f | file uji&#10;contoh-jahat.example&#10;https://contoh.example/unduh/a.exe"></textarea></label>
+  <div class="two">
+    <label>Tingkat<select id="bTingkat"><option value="kritis">Kritis</option><option value="tinggi" selected>Tinggi</option><option value="sedang">Sedang</option></select></label>
+    <label>Sumber<input type="text" id="bSumber" maxlength="200" autocomplete="off"></label>
+  </div>
+  <div class="err" id="bErr" role="alert"></div>
+  <div class="foot"><button class="btn" type="button" id="bCancel">Batal</button><button class="btn primary" type="submit">Tambahkan</button></div>
+</form></dialog>
+
+<dialog id="dConfirm"><div class="dlg">
+  <h2 id="cTitle">Konfirmasi</h2>
+  <div id="cBody"></div>
+  <div class="foot" id="cFoot"></div>
+</div></dialog>
+
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script src="berbahaya-db.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); };
+  var db = BDB.emptyDB(), src = 'kosong', loadErr = '', editId = null, jenisManual = false, saveFailed = false;
+
+  function toast(t) { var e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(function () { e.hidden = true; }, 2600); }
+  function persist() { saveFailed = !BDB.save(db); src = 'lokal'; if (saveFailed) toast('Browser menolak menyimpan. Ekspor JSON agar tidak hilang.'); render(); }
+  function fmtDate(s) { try { return new Date(s).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  /* ---------- tampilan ---------- */
+  function render() {
+    var c = { hash: 0, domain: 0, url: 0, ip: 0 };
+    db.entri.forEach(function (e) { c[e.jenis]++; });
+    $('c-all').textContent = db.entri.length;
+    ['hash', 'domain', 'url', 'ip'].forEach(function (k) { $('c-' + k).textContent = c[k]; });
+
+    var n = $('srcnote'); n.className = 'note'; n.textContent = '';
+    if (src === 'lokal') {
+      n.classList.add('warn');
+      n.appendChild(el('b', null, 'Anda memakai salinan di browser ini. '));
+      n.appendChild(document.createTextNode('Perubahan baru terlihat di perangkat lain setelah Anda mengekspor JSON dan mengunggahnya ke repo.' + (saveFailed ? ' Penyimpanan browser gagal: ekspor sekarang.' : '')));
+    } else if (src === 'repo') {
+      n.appendChild(el('b', null, 'Sumber: berbahaya.json dari repo. '));
+      n.appendChild(document.createTextNode('Setiap perubahan di sini disimpan sebagai salinan di browser ini lebih dulu.'));
+    } else {
+      n.classList.add('warn');
+      n.appendChild(el('b', null, 'Database kosong. '));
+      n.appendChild(document.createTextNode(loadErr ? 'berbahaya.json tidak bisa dimuat (' + loadErr + '). Tambahkan entri atau impor file JSON.' : 'Tambahkan entri atau impor file JSON.'));
+    }
+
+    var q = $('q').value.trim().toLowerCase(), fj = $('fj').value, ft = $('ft').value;
+    var rows = db.entri.filter(function (e) {
+      if (fj && e.jenis !== fj) return false;
+      if (ft && e.tingkat !== ft) return false;
+      return !q || (e.nilai + ' ' + e.catatan + ' ' + e.sumber).toLowerCase().indexOf(q) >= 0;
+    }).sort(function (a, b) { return a.ditambahkan < b.ditambahkan ? 1 : -1; });
+
+    var list = $('list'); list.textContent = '';
+    if (!rows.length) {
+      list.appendChild(el('div', 'empty', db.entri.length ? 'Tidak ada entri yang cocok dengan pencarian.' : 'Belum ada entri. Klik "Tambah entri" untuk memulai.'));
+      return;
+    }
+    rows.slice(0, 500).forEach(function (e) {
+      var r = el('article', 'row ' + e.tingkat);
+      r.appendChild(el('div', 'jn', e.jenis));
+      var v = el('div', 'val'); v.appendChild(el('code', null, e.nilai));
+      var m = el('div', 'meta'); m.appendChild(el('span', 'pill ' + e.tingkat, e.tingkat));
+      m.appendChild(document.createTextNode([e.sumber, fmtDate(e.ditambahkan)].filter(Boolean).join(' · ')));
+      v.appendChild(m);
+      if (e.catatan) v.appendChild(el('div', 'meta', e.catatan));
+      r.appendChild(v);
+      var a = el('div', 'acts');
+      var be = el('button', 'btn sm', 'Ubah'); be.type = 'button'; be.addEventListener('click', function () { openForm(e); });
+      var bd = el('button', 'btn sm danger', 'Hapus'); bd.type = 'button'; bd.addEventListener('click', function () { askDelete(e); });
+      a.appendChild(be); a.appendChild(bd); r.appendChild(a);
+      list.appendChild(r);
+    });
+    if (rows.length > 500) list.appendChild(el('div', 'empty', 'Menampilkan 500 dari ' + rows.length + ' entri. Persempit pencarian untuk melihat sisanya.'));
+  }
+
+  /* ---------- form tambah dan ubah ---------- */
+  function openForm(e) {
+    editId = e ? e.id : null; jenisManual = !!e;
+    $('fTitle').textContent = e ? 'Ubah entri' : 'Tambah entri';
+    $('fNilai').value = e ? e.nilai : ''; $('fJenis').value = e ? e.jenis : 'hash';
+    $('fTingkat').value = e ? e.tingkat : 'tinggi'; $('fSumber').value = e ? e.sumber : ''; $('fCatatan').value = e ? e.catatan : '';
+    $('fErr').textContent = ''; $('fHint').hidden = !!e;
+    $('dForm').showModal(); $('fNilai').focus();
+  }
+  $('fNilai').addEventListener('input', function () {
+    if (jenisManual) return;
+    var d = BDB.detect($('fNilai').value); if (d) $('fJenis').value = d;
+  });
+  $('fJenis').addEventListener('change', function () { jenisManual = true; });
+  $('fCancel').addEventListener('click', function () { $('dForm').close(); });
+  $('fForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var f = { jenis: $('fJenis').value, nilai: $('fNilai').value, tingkat: $('fTingkat').value, sumber: $('fSumber').value, catatan: $('fCatatan').value };
+    var r = editId ? BDB.update(db, editId, f) : BDB.add(db, f);
+    if (r.error) { $('fErr').textContent = r.error; return; }
+    $('dForm').close(); persist(); toast(editId ? 'Entri diubah' : 'Entri ditambahkan');
+  });
+  $('bAdd').addEventListener('click', function () { openForm(null); });
+
+  /* ---------- tempel banyak ---------- */
+  $('bBulk').addEventListener('click', function () { $('bErr').textContent = ''; $('dBulk').showModal(); $('bText').focus(); });
+  $('bCancel').addEventListener('click', function () { $('dBulk').close(); });
+  $('fBulk').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var lines = $('bText').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!lines.length) { $('bErr').textContent = 'Tempel minimal satu baris.'; return; }
+    var ok = 0, dup = 0, bad = [];
+    lines.forEach(function (ln, i) {
+      var p = ln.split('|'), nilai = p[0].trim(), cat = p.slice(1).join('|').trim(), j = BDB.detect(nilai);
+      if (!j) { bad.push('baris ' + (i + 1)); return; }
+      var r = BDB.add(db, { jenis: j, nilai: nilai, tingkat: $('bTingkat').value, sumber: $('bSumber').value, catatan: cat });
+      if (r.error) { if (r.duplikat) dup++; else bad.push('baris ' + (i + 1)); } else ok++;
+    });
+    if (ok) persist();
+    $('dBulk').close(); $('bText').value = '';
+    toast(ok + ' ditambah' + (dup ? ', ' + dup + ' sudah ada' : '') + (bad.length ? ', ditolak: ' + bad.slice(0, 5).join(', ') + (bad.length > 5 ? '…' : '') : ''));
+  });
+
+  /* ---------- konfirmasi ---------- */
+  function confirmBox(title, bodyNodes, buttons) {
+    $('cTitle').textContent = title; var b = $('cBody'); b.textContent = '';
+    bodyNodes.forEach(function (n) { b.appendChild(n); });
+    var f = $('cFoot'); f.textContent = '';
+    buttons.forEach(function (x) {
+      var bt = el('button', 'btn' + (x.cls ? ' ' + x.cls : ''), x.label); bt.type = 'button';
+      bt.addEventListener('click', function () { $('dConfirm').close(); if (x.fn) x.fn(); });
+      f.appendChild(bt);
+    });
+    $('dConfirm').showModal();
+  }
+  function askDelete(e) {
+    var p = el('p'); p.appendChild(document.createTextNode('Hapus entri ')); p.appendChild(el('code', null, e.nilai)); p.appendChild(document.createTextNode('?'));
+    confirmBox('Hapus entri', [p], [{ label: 'Batal' }, { label: 'Hapus', cls: 'danger', fn: function () { BDB.remove(db, e.id); persist(); toast('Entri dihapus'); } }]);
+  }
+  $('bClear').addEventListener('click', function () {
+    confirmBox('Kosongkan semua', [el('p', null, 'Semua ' + db.entri.length + ' entri di salinan browser ini akan dihapus. File berbahaya.json di repo tidak berubah.')],
+      [{ label: 'Batal' }, { label: 'Kosongkan', cls: 'danger', fn: function () { db = BDB.emptyDB(); persist(); toast('Database dikosongkan'); } }]);
+  });
+  $('bRepo').addEventListener('click', function () {
+    confirmBox('Pakai versi repo', [el('p', null, 'Salinan di browser ini dihapus dan berbahaya.json dari repo dimuat ulang. Perubahan yang belum Anda ekspor akan hilang.')],
+      [{ label: 'Batal' }, { label: 'Pakai versi repo', cls: 'primary', fn: function () {
+        BDB.clearLocal();
+        BDB.fetchRepo().then(function (d) { db = d; src = 'repo'; loadErr = ''; render(); toast('Dimuat dari repo'); })
+          .catch(function (e) { db = BDB.emptyDB(); src = 'kosong'; loadErr = e.message; render(); toast('Gagal memuat berbahaya.json'); });
+      } }]);
+  });
+
+  /* ---------- ekspor dan impor ---------- */
+  $('bExport').addEventListener('click', function () {
+    try {
+      var url = URL.createObjectURL(new Blob([BDB.toJSON(db)], { type: 'application/json' }));
+      var a = document.createElement('a'); a.href = url; a.download = 'berbahaya.json'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast('berbahaya.json diekspor');
+    } catch (e) { toast('Unduhan gagal. Pakai "Salin JSON".'); }
+  });
+  $('bCopy').addEventListener('click', function () {
+    var t = BDB.toJSON(db);
+    try { navigator.clipboard.writeText(t).then(function () { toast('JSON disalin'); }, function () { toast('Salin ditolak browser'); }); } catch (e) { toast('Salin ditolak browser'); }
+  });
+  $('fImport').addEventListener('change', function (ev) {
+    var f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+    if (f.size > 20 * 1048576) { toast('File terlalu besar (maks. 20 MB)'); return; }
+    f.text().then(function (t) {
+      var j; try { j = JSON.parse(t); } catch (e) { toast('Bukan file JSON yang valid'); return; }
+      var n = BDB.normalizeDB(j);
+      if (!n.db.entri.length) { toast('Tidak ada entri valid di file itu' + (n.ditolak.length ? ' (' + n.ditolak.length + ' ditolak)' : '')); return; }
+      var ringkas = n.db.entri.length + ' entri valid' + (n.ditolak.length ? ', ' + n.ditolak.length + ' ditolak' : '') + (n.duplikat ? ', ' + n.duplikat + ' ganda diabaikan' : '') + '.';
+      confirmBox('Impor ' + f.name, [el('p', null, ringkas), el('p', 'hint', 'Gabungkan menambah entri baru ke database sekarang. Ganti semua menimpa isinya.')], [
+        { label: 'Batal' },
+        { label: 'Gabungkan', cls: 'primary', fn: function () { var m = BDB.merge(db, n.db); persist(); toast(m.ditambah + ' ditambah, ' + m.duplikat + ' sudah ada'); } },
+        { label: 'Ganti semua', cls: 'danger', fn: function () { db = n.db; persist(); toast('Database diganti: ' + db.entri.length + ' entri'); } }
+      ]);
+    }, function () { toast('File tidak bisa dibaca'); });
+  });
+
+  ['q', 'fj', 'ft'].forEach(function (id) { $(id).addEventListener('input', render); });
+
+  BDB.load().then(function (r) { db = r.db; src = r.sumber; loadErr = r.error || ''; render(); });
+  render();
+})();
+</script>
+</body>
+</html>
