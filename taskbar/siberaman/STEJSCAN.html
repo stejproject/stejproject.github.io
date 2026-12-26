@@ -105,6 +105,15 @@ h1,h2,h3{text-wrap:balance;margin:0}
       <p class="hint" style="margin:8px 0 0">Tempel hash SHA-256 file yang sudah Anda ketahui berbahaya, satu per baris. File dengan hash yang sama langsung ditandai kritis. Tersimpan hanya di browser ini.</p>
       <textarea id="bl" spellcheck="false" placeholder="64 karakter heksadesimal per baris"></textarea>
     </details>
+
+    <div class="dbbox">
+      <style>
+        .dbbox{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px}
+        .dbbox a{text-decoration:none}
+      </style>
+      <span>Database berbahaya: <b id="dbstat">memuat…</b></span>
+      <a class="btn" href="berbahaya.html">Kelola database</a>
+    </div>
   </div>
 </section>
 
@@ -155,7 +164,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
     <div>
       <h2>Yang diperiksa</h2>
       <ul>
-        <li>Hash SHA-256 dan SHA-1, dicocokkan dengan daftar Anda</li>
+        <li>Hash SHA-256 dan SHA-1, dicocokkan dengan daftar dan database berbahaya Anda</li>
         <li>Jenis file asli dari byte awal, dibandingkan dengan ekstensinya</li>
         <li>Ekstensi ganda seperti <code>faktur.pdf.exe</code></li>
         <li>Pola skrip berbahaya, makro Office, dan JavaScript di PDF</li>
@@ -176,6 +185,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
 </section>
 </main>
 
+<script src="berbahaya-db.js"></script>
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
@@ -194,6 +204,18 @@ function parseBL(){
 try{$('#bl').value=localStorage.getItem('perisai-bl')||'';}catch(e){}
 parseBL();
 $('#bl').addEventListener('input',()=>{parseBL();try{localStorage.setItem('perisai-bl',$('#bl').value);}catch(e){}});
+
+/* ---------- database berbahaya (berbahaya.json + salinan lokal; dikelola di berbahaya.html) ---------- */
+let DBX=null;
+const TMAP={kritis:'critical',tinggi:'high',sedang:'medium'};
+const dbReady=(typeof BDB!=='undefined'?BDB.load():Promise.resolve({db:{entri:[]},sumber:'tidak ada',error:'berbahaya-db.js tidak dimuat'}))
+  .then(r=>{
+    if(typeof BDB!=='undefined')DBX=BDB.buildIndex(r.db);
+    const s=$('#dbstat');
+    if(s)s.textContent=(r.sumber==='kosong'||r.sumber==='tidak ada')?'kosong'+(r.error?' ('+r.error+')':''):r.db.entri.length+' entri, sumber: '+(r.sumber==='lokal'?'salinan browser ini':'berbahaya.json');
+  }).catch(()=>{});
+const dbHash=h=>DBX?BDB.matchHash(DBX,h):null;
+const dbNote=e=>(e.catatan?e.catatan+' ':'')+(e.sumber?'Sumber: '+e.sumber+'. ':'')+'Dari database berbahaya Anda.';
 
 /* ---------- deteksi tipe file ---------- */
 function detect(u){
@@ -292,6 +314,8 @@ async function scanFile(file){
   const [kind,label]=detect(u);
 
   if(blocklist.has(h256))add('critical','Cocok dengan daftar hash terlarang Anda','Hash SHA-256 file ini ada di daftar yang Anda simpan.');
+  await dbReady;
+  {const de=dbHash(h256)||dbHash(h1);if(de)add(TMAP[de.tingkat]||'high','Ada di database berbahaya Anda ('+de.tingkat+')',dbNote(de));}
 
   /* nama file */
   if(DBLEXT.test(name))add('high','Ekstensi ganda menyesatkan','Nama tampak seperti dokumen, padahal ujungnya adalah file yang bisa dijalankan.');
@@ -384,6 +408,8 @@ function analyzeURL(raw){
   const two=['co.id','or.id','go.id','ac.id','web.id','my.id','sch.id','com.au','co.uk','com.sg','com.my'];
   const reg=two.some(t=>host.endsWith('.'+t))?labels.slice(-3):labels.slice(-2);
   const regLabel=reg[0];
+  const dm=DBX&&(BDB.matchUrl(DBX,u.href)||BDB.matchHost(DBX,host));
+  if(dm)add(TMAP[dm.tingkat]||'high','Ada di database berbahaya Anda ('+dm.tingkat+')',dbNote(dm));
   if(u.protocol==='http:')add('low','Tidak terenkripsi (http)','Data yang Anda kirim ke situs ini bisa dibaca di jalur jaringan.');
   if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host.startsWith('['))add('medium','Memakai alamat IP, bukan nama domain','Layanan resmi hampir selalu memakai nama domain.');
   if(host.includes('xn--'))add('medium','Domain punycode','Karakter non-Latin bisa dipakai untuk meniru domain lain yang tampak serupa.');
@@ -474,15 +500,18 @@ $('#demo-script').onclick=()=>{
 const KNOWN={'275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f':1,'3395856ce81f2b7382dee72602f798b642f14140':1,'44d88612fea8a8f36de82e1278abb02f':1};
 function analyzeHash(h){
   const f=[];const algo={32:'MD5',40:'SHA-1',64:'SHA-256'}[h.length];
-  if(KNOWN[h])f.push({sev:'critical',t:'Hash file uji EICAR',d:'Ini hash file uji standar antivirus. Tidak berbahaya, tetapi semua antivirus akan menandainya.'});
+  const de=dbHash(h);
+  if(de)f.push({sev:TMAP[de.tingkat]||'high',t:'Ada di database berbahaya Anda ('+de.tingkat+')',d:dbNote(de)});
+  if(KNOWN[h]&&!de)f.push({sev:'critical',t:'Hash file uji EICAR',d:'Ini hash file uji standar antivirus. Tidak berbahaya, tetapi semua antivirus akan menandainya.'});
   if(h.length===64&&blocklist.has(h))f.push({sev:'critical',t:'Cocok dengan daftar hash terlarang Anda',d:'Hash ini ada di daftar yang Anda simpan.'});
   if(!f.length)f.push({sev:'info',t:'Tidak ada di daftar lokal',d:'Pemindai ini tidak punya database reputasi online. Buka laporan VirusTotal untuk melihat hasil puluhan mesin antivirus.'});
-  return{title:h,meta:'Hash '+algo,f,verdict:f[0].sev==='critical'?'bad':'unk',vt:'https://www.virustotal.com/gui/search?query='+h,any:ANYSEARCH+'#cari='+h};
+  return{title:h,meta:'Hash '+algo,f,verdict:f.some(x=>x.sev==='critical'||x.sev==='high')?'bad':f.some(x=>x.sev==='medium')?'warn':'unk',vt:'https://www.virustotal.com/gui/search?query='+h,any:ANYSEARCH+'#cari='+h};
 }
 let qTok=0;
 async function quick(raw){
   const tok=++qTok,box=$('#quick'),v=raw.trim();
   if(!v){box.innerHTML='';return;}
+  await dbReady;
   let r;
   try{
     if(/^([a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(v))r=analyzeHash(v.toLowerCase());
