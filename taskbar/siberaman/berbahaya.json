@@ -1,0 +1,43 @@
+{
+  "skema": "stej-berbahaya",
+  "versi": 1,
+  "diperbarui": "2026-12-26T00:00:00.000Z",
+  "entri": [
+    {
+      "id": "seed-eicar-sha256",
+      "jenis": "hash",
+      "nilai": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+      "tingkat": "kritis",
+      "sumber": "eicar.org",
+      "catatan": "File uji antivirus EICAR (SHA-256). Tidak berbahaya, dipakai untuk menguji pemindai.",
+      "ditambahkan": "2026-12-26T00:00:00.000Z"
+    },
+    {
+      "id": "seed-eicar-sha1",
+      "jenis": "hash",
+      "nilai": "3395856ce81f2b7382dee72602f798b642f14140",
+      "tingkat": "kritis",
+      "sumber": "eicar.org",
+      "catatan": "File uji antivirus EICAR (SHA-1).",
+      "ditambahkan": "2026-12-26T00:00:00.000Z"
+    },
+    {
+      "id": "seed-eicar-md5",
+      "jenis": "hash",
+      "nilai": "44d88612fea8a8f36de82e1278abb02f",
+      "tingkat": "kritis",
+      "sumber": "eicar.org",
+      "catatan": "File uji antivirus EICAR (MD5).",
+      "ditambahkan": "2026-12-26T00:00:00.000Z"
+    },
+    {
+      "id": "seed-anyrun-phish-md5",
+      "jenis": "hash",
+      "nilai": "1c3e652360c4ee0658b7b101c1780059",
+      "tingkat": "tinggi",
+      "sumber": "ANY.RUN Public Submissions",
+      "catatan": "Ditandai Malicious activity (tag phishing) pada tugas 23-24 Des 2026. Periksa ulang sebelum dipercaya.",
+      "ditambahkan": "2026-12-26T00:00:00.000Z"
+    }
+  ]
+}
