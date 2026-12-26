@@ -72,7 +72,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
         .ext a{color:var(--accent)}
       </style>
       <label for="quick-in">Deteksi langsung</label>
-      <textarea id="quick-in" spellcheck="false" autocomplete="off" placeholder="Tempel URL, domain, hash file (MD5, SHA-1, SHA-256), atau isi skrip. Hasil muncul otomatis."></textarea>
+      <textarea id="quick-in" spellcheck="false" autocomplete="off" placeholder="Tempel URL, domain, hash file (MD5, SHA-1, SHA-256), ID CVE (contoh CVE-2021-44228), atau isi skrip. Hasil muncul otomatis."></textarea>
       <div class="hint">Atau tekan Ctrl+V di mana saja pada halaman ini untuk menempel file dari klipboard.</div>
       <div id="quick" aria-live="polite"></div>
     </div>
@@ -507,6 +507,69 @@ function analyzeHash(h){
   if(!f.length)f.push({sev:'info',t:'Tidak ada di daftar lokal',d:'Pemindai ini tidak punya database reputasi online. Buka laporan VirusTotal untuk melihat hasil puluhan mesin antivirus.'});
   return{title:h,meta:'Hash '+algo,f,verdict:f.some(x=>x.sev==='critical'||x.sev==='high')?'bad':f.some(x=>x.sev==='medium')?'warn':'unk',vt:'https://www.virustotal.com/gui/search?query='+h,any:ANYSEARCH+'#cari='+h};
 }
+
+/* ---------- CVE (JavaScript murni, tanpa server sendiri) ---------- */
+const CVE_RE=/^CVE-\d{4}-\d{4,}$/i;
+const cveLinks=id=>'<div class="ext"><a href="https://www.cve.org/CVERecord?id='+id+'" target="_blank" rel="noopener noreferrer">CVE.org</a><a href="https://nvd.nist.gov/vuln/detail/'+id+'" target="_blank" rel="noopener noreferrer">NVD</a><a href="https://www.virustotal.com/gui/search?query='+id+'" target="_blank" rel="noopener noreferrer">VirusTotal</a></div>';
+async function getJSON(url,ms){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||10000);
+  try{const r=await fetch(url,{signal:c.signal,headers:{Accept:'application/json'}});
+    if(r.status===404)return{notFound:true};
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return await r.json();}
+  finally{clearTimeout(t);}
+}
+function sevOf(score){return score>=9?'critical':score>=7?'high':score>=4?'medium':'low';}
+function fromNVD(j,id){
+  const v=j&&j.vulnerabilities&&j.vulnerabilities[0]&&j.vulnerabilities[0].cve;
+  if(!v)return null;
+  const d=(v.descriptions||[]).find(x=>x.lang==='en')||(v.descriptions||[])[0];
+  const m=v.metrics||{};
+  const pick=(m.cvssMetricV40||m.cvssMetricV31||m.cvssMetricV30||[])[0];
+  const kev=!!(v.cisaExploitAdd);
+  return{id:v.id||id,desc:d?d.value:'',score:pick?pick.cvssData.baseScore:null,vec:pick?pick.cvssData.vectorString:'',pub:v.published,mod:v.lastModified,kev,sumber:'NVD'};
+}
+function fromCVEorg(j,id){
+  const c=j&&j.containers&&j.containers.cna;if(!c)return null;
+  const d=(c.descriptions||[]).find(x=>x.lang&&x.lang.startsWith('en'))||(c.descriptions||[])[0];
+  let score=null,vec='';
+  const all=[c].concat((j.containers.adp)||[]);
+  for(const x of all)for(const m of (x.metrics||[])){const k=Object.keys(m).find(k=>/^cvssV/.test(k));if(k&&m[k].baseScore!=null){score=m[k].baseScore;vec=m[k].vectorString||'';break;}}
+  const md=j.cveMetadata||{};
+  return{id:md.cveId||id,desc:d?d.value:'',score,vec,pub:md.datePublished,mod:md.dateUpdated,kev:false,sumber:'CVE.org'};
+}
+function cveCardHTML(id,info,status){
+  let h='<div class="chead"><span><b>'+esc(id)+'</b>';
+  if(info){
+    const sc=info.score!=null?info.score:null;
+    const sv=sc!=null?sevOf(sc):'';
+    h+=' <span class="pill '+(sv==='critical'||sv==='high'?'bad':sv==='medium'?'warn':'unk')+'">'+(sc!=null?'CVSS '+esc(String(sc))+' ('+sv+')':'Skor belum ada')+'</span>';
+    if(info.kev)h+=' <span class="pill bad">Dieksploitasi aktif (CISA KEV)</span>';
+  }
+  h+='</span></div>';
+  if(info){
+    h+='<p style="margin:0">'+esc(info.desc||'(tanpa deskripsi)')+'</p>';
+    h+='<p class="hint" style="margin:0">'+(info.pub?'Terbit '+esc(info.pub.slice(0,10))+'. ':'')+(info.mod?'Diubah '+esc(info.mod.slice(0,10))+'. ':'')+(info.vec?'Vektor: '+esc(info.vec)+'. ':'')+'Sumber: '+esc(info.sumber)+'.</p>';
+  }else h+='<p class="hint" style="margin:0">'+esc(status)+'</p>';
+  h+=cveLinks(id);
+  h+='<p class="hint" style="margin:0">Data dari NVD API dan CVE.org; tidak disahkan atau disertifikasi oleh NVD.</p>';
+  return h;
+}
+async function lookupCVE(id,box,tok){
+  id=id.toUpperCase();
+  const set=(info,st,cls)=>{if(tok!==qTok)return;box.innerHTML='<article class="card '+(cls||'unk')+'">'+cveCardHTML(id,info,st)+'</article>';};
+  set(null,'Mengambil data CVE dari NVD…');
+  let info=null,nf=false;
+  const tries=[
+    ['https://services.nvd.nist.gov/rest/json/cves/2.0?cveId='+encodeURIComponent(id),fromNVD],
+    ['https://cveawg.mitre.org/api/cve/'+encodeURIComponent(id),fromCVEorg]
+  ];
+  for(const [u,fn] of tries){
+    try{const j=await getJSON(u);if(j.notFound){nf=true;continue;}info=fn(j,id);if(info)break;}catch(e){}
+  }
+  if(info){const sv=info.score!=null?sevOf(info.score):'';set(info,'',sv==='critical'||sv==='high'?'bad':sv==='medium'?'warn':'unk');}
+  else set(null,nf?'ID ini tidak ditemukan di NVD atau CVE.org. Periksa penulisannya, atau CVE mungkin masih dicadangkan.':'Ringkasan tidak bisa diambil (jaringan, batas permintaan NVD 5 per 30 detik, atau browser memblokir). Gunakan tautan resmi di bawah.');
+}
 let qTok=0;
 async function quick(raw){
   const tok=++qTok,box=$('#quick'),v=raw.trim();
@@ -514,6 +577,7 @@ async function quick(raw){
   await dbReady;
   let r;
   try{
+    if(CVE_RE.test(v)){lookupCVE(v,box,tok);return;}
     if(/^([a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(v))r=analyzeHash(v.toLowerCase());
     else if(!/\s/.test(v)&&(/^[a-z][a-z0-9+.-]*:\/\//i.test(v)||/^[^\s\/]+\.[a-z]{2,}([\/:?#]|$)/i.test(v)))r=analyzeURL(v);
     else if(v.length>=8){r=await scanFile(new File([v],'teks-tempelan.txt'));r.title='Teks yang ditempel';}
