@@ -72,9 +72,28 @@ h1,h2,h3{text-wrap:balance;margin:0}
         .ext a{color:var(--accent)}
       </style>
       <label for="quick-in">Deteksi langsung</label>
-      <textarea id="quick-in" spellcheck="false" autocomplete="off" placeholder="Tempel URL, domain, hash file (MD5, SHA-1, SHA-256), ID CVE (contoh CVE-2021-44228), kata kunci (contoh trojan), atau isi skrip. Hasil muncul otomatis."></textarea>
+      <textarea id="quick-in" spellcheck="false" autocomplete="off" placeholder="Tempel tautan, isi pesan chat, hash file, ID CVE, kata kunci (contoh trojan), atau isi skrip. Hasil muncul otomatis."></textarea>
       <div class="hint">Atau tekan Ctrl+V di mana saja pada halaman ini untuk menempel file dari klipboard.</div>
       <div id="quick" aria-live="polite"></div>
+      <style>
+        .qrbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+        .qrbar button{font:600 14px var(--font);padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+        .qrbar button:hover{border-color:var(--accent)}
+        #qr-cam-box{margin-top:10px}
+        #qr-video{width:100%;max-width:420px;border-radius:10px;background:#000;display:block}
+      </style>
+      <div class="qrbar">
+        <strong>QR code</strong>
+        <button type="button" id="qr-pick">Baca QR dari gambar</button>
+        <button type="button" id="qr-cam">Buka kamera</button>
+        <input type="file" id="qr-file" accept="image/*" hidden>
+      </div>
+      <div id="qr-cam-box" hidden>
+        <video id="qr-video" playsinline muted></video>
+        <div class="hint" id="qr-cam-msg"></div>
+        <button type="button" id="qr-stop" class="mini">Tutup kamera</button>
+      </div>
+      <div id="qrout" aria-live="polite"></div>
     </div>
     <label class="drop" id="drop" for="file">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
@@ -131,7 +150,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
   <div class="tools">
     <h2>Pemindai endpoint</h2>
     <p>Halaman ini tidak bisa memantau komputer Anda, jadi gunakan alat berikut untuk memeriksa perangkat itu sendiri. Unduh hanya dari situs resminya, lewat tautan ini atau dengan mengetik alamatnya sendiri.</p>
-    <div class="tgrid"><a class="tool" target="_blank" rel="noopener" href="https://stejproject.github.io/taskbar/siberaman/Generator%20Windows%20Sandbox.html"><span class="tag">Pemindai sekali jalan</span><b>Generator Windows Sandbox</b><span>Buat file konfigurasi untuk menguji file mencurigakan di lingkungan Windows sekali pakai. Semua yang dilakukan di sandbox hilang saat ditutup.</span></a><a class="tool" target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/defender-endpoint/safety-scanner-download"><span class="tag">Pemindai sekali jalan</span><b>Microsoft Safety Scanner</b><span>Pemindai gratis dari Microsoft untuk Windows. Diunduh, dijalankan sekali, lalu kedaluwarsa dalam 10 hari.</span></a><a class="tool" target="_blank" rel="noopener" href="https://www.eset.com/int/home/online-scanner/"><span class="tag">Pemindai sekali jalan</span><b>ESET Online Scanner</b><span>Pemindai gratis untuk membersihkan malware dari komputer, tanpa perlu menjadi antivirus utama.</span></a><a class="tool" target="_blank" rel="noopener" href="https://www.malwarebytes.com"><span class="tag">Pemindai sekali jalan</span><b>Malwarebytes</b><span>Pemindai malware dan adware populer. Versi gratis memindai manual.</span></a><a class="tool" target="_blank" rel="noopener" href="https://www.clamav.net"><span class="tag">Open source</span><b>ClamAV</b><span>Mesin antivirus open source untuk Windows, macOS, dan Linux, berjalan dari baris perintah.</span></a><a class="tool" target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/sysinternals/"><span class="tag">Penyelidikan</span><b>Sysinternals</b><span>Process Explorer dan Autoruns dari Microsoft, untuk melihat proses dan program yang jalan otomatis.</span></a><a class="tool" target="_blank" rel="noopener" href="https://wazuh.com"><span class="tag">EDR open source</span><b>Wazuh</b><span>Agen di perangkat dan dasbor web di server Anda. Gratis, mencakup fungsi EDR dan SIEM.</span></a><a class="tool" target="_blank" rel="noopener" href="https://docs.velociraptor.app"><span class="tag">EDR open source</span><b>Velociraptor</b><span>Pemantauan dan penyelidikan insiden endpoint dengan antarmuka web.</span></a><a class="tool" target="_blank" rel="noopener" href="https://osquery.io"><span class="tag">EDR open source</span><b>osquery</b><span>Mengubah perangkat menjadi tabel SQL untuk menanyakan proses, port, dan program terpasang.</span></a><a class="tool" target="_blank" rel="noopener" href="https://limacharlie.io"><span class="tag">EDR cloud</span><b>LimaCharlie</b><span>Platform EDR berbasis cloud dengan kuota gratis untuk beberapa perangkat.</span></a><a class="tool" target="_blank" rel="noopener" href="https://www.microsoft.com/en-us/security/business/endpoint-security/microsoft-defender-endpoint"><span class="tag">EDR cloud</span><b>Microsoft Defender for Endpoint</b><span>EDR bawaan ekosistem Windows, dikelola lewat portal web.</span></a></div>
+    <div class="tgrid"><a class="tool" target="_blank" rel="noopener" href="https://stejproject.github.io/taskbar/Generator%20Windows%20Sandbox.html"><span class="tag">Pemindai sekali jalan</span><b>Generator Windows Sandbox</b><span>Buat file konfigurasi untuk menguji file mencurigakan di lingkungan Windows sekali pakai. Semua yang dilakukan di sandbox hilang saat ditutup.</span></a><a class="tool" target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/defender-endpoint/safety-scanner-download"><span class="tag">Pemindai sekali jalan</span><b>Microsoft Safety Scanner</b><span>Pemindai gratis dari Microsoft untuk Windows. Diunduh, dijalankan sekali, lalu kedaluwarsa dalam 10 hari.</span></a><a class="tool" target="_blank" rel="noopener" href="https://www.eset.com/int/home/online-scanner/"><span class="tag">Pemindai sekali jalan</span><b>ESET Online Scanner</b><span>Pemindai gratis untuk membersihkan malware dari komputer, tanpa perlu menjadi antivirus utama.</span></a><a class="tool" target="_blank" rel="noopener" href="https://www.malwarebytes.com"><span class="tag">Pemindai sekali jalan</span><b>Malwarebytes</b><span>Pemindai malware dan adware populer. Versi gratis memindai manual.</span></a><a class="tool" target="_blank" rel="noopener" href="https://www.clamav.net"><span class="tag">Open source</span><b>ClamAV</b><span>Mesin antivirus open source untuk Windows, macOS, dan Linux, berjalan dari baris perintah.</span></a><a class="tool" target="_blank" rel="noopener" href="https://learn.microsoft.com/en-us/sysinternals/"><span class="tag">Penyelidikan</span><b>Sysinternals</b><span>Process Explorer dan Autoruns dari Microsoft, untuk melihat proses dan program yang jalan otomatis.</span></a><a class="tool" target="_blank" rel="noopener" href="https://wazuh.com"><span class="tag">EDR open source</span><b>Wazuh</b><span>Agen di perangkat dan dasbor web di server Anda. Gratis, mencakup fungsi EDR dan SIEM.</span></a><a class="tool" target="_blank" rel="noopener" href="https://docs.velociraptor.app"><span class="tag">EDR open source</span><b>Velociraptor</b><span>Pemantauan dan penyelidikan insiden endpoint dengan antarmuka web.</span></a><a class="tool" target="_blank" rel="noopener" href="https://osquery.io"><span class="tag">EDR open source</span><b>osquery</b><span>Mengubah perangkat menjadi tabel SQL untuk menanyakan proses, port, dan program terpasang.</span></a><a class="tool" target="_blank" rel="noopener" href="https://limacharlie.io"><span class="tag">EDR cloud</span><b>LimaCharlie</b><span>Platform EDR berbasis cloud dengan kuota gratis untuk beberapa perangkat.</span></a><a class="tool" target="_blank" rel="noopener" href="https://www.microsoft.com/en-us/security/business/endpoint-security/microsoft-defender-endpoint"><span class="tag">EDR cloud</span><b>Microsoft Defender for Endpoint</b><span>EDR bawaan ekosistem Windows, dikelola lewat portal web.</span></a></div>
   </div>
 </section>
 
@@ -512,6 +531,323 @@ function analyzePE(buf,u,add,txt){
   if(signed)add('info','Ada tanda tangan digital (belum diverifikasi)','Tanda tangan ada di berkas, tetapi pemindai ini tidak memeriksa keabsahannya. Tanda tangan bisa dicuri, dan program bertanda tangan tetap bisa berbahaya.');
 }
 
+
+/* ---------- analisis APK (aplikasi Android) ---------- */
+/* Membaca manifest, izin, sertifikat, dan string di dalam kode. Tidak menjalankan dan tidak membongkar kode (dex). */
+const APK_PERM_NOTE={
+  'READ_SMS':'membaca SMS','RECEIVE_SMS':'menerima SMS','SEND_SMS':'mengirim SMS','RECEIVE_MMS':'menerima MMS','RECEIVE_WAP_PUSH':'menerima WAP push','WRITE_SMS':'menulis SMS',
+  'SYSTEM_ALERT_WINDOW':'menampilkan jendela di atas aplikasi lain (overlay)','BIND_ACCESSIBILITY_SERVICE':'layanan aksesibilitas','BIND_DEVICE_ADMIN':'admin perangkat',
+  'BIND_NOTIFICATION_LISTENER_SERVICE':'membaca semua notifikasi','REQUEST_INSTALL_PACKAGES':'memasang aplikasi lain','REQUEST_DELETE_PACKAGES':'menghapus aplikasi lain',
+  'READ_CONTACTS':'membaca kontak','READ_CALL_LOG':'membaca riwayat panggilan','CALL_PHONE':'menelepon','RECORD_AUDIO':'merekam suara','CAMERA':'kamera',
+  'ACCESS_FINE_LOCATION':'lokasi tepat','MANAGE_EXTERNAL_STORAGE':'akses semua file','QUERY_ALL_PACKAGES':'melihat semua aplikasi terpasang','PACKAGE_USAGE_STATS':'memantau pemakaian aplikasi',
+  'BIND_VPN_SERVICE':'VPN','DISABLE_KEYGUARD':'melewati kunci layar','RECEIVE_BOOT_COMPLETED':'jalan otomatis saat HP menyala','READ_PHONE_STATE':'status telepon','READ_PHONE_NUMBERS':'nomor telepon'
+};
+const APK_RES_NAMES={0x01010003:'name',0x01010001:'label',0x01010006:'permission',0x01010010:'exported',0x0101000f:'debuggable',0x0101021b:'versionCode',0x0101021c:'versionName',0x0101020c:'minSdkVersion',0x01010270:'targetSdkVersion',0x010104ec:'usesCleartextTraffic'};
+
+function zipEntries(buf){
+  const u=new Uint8Array(buf),dv=new DataView(buf);
+  if(u.length<22)return null;
+  let eo=-1;const min=Math.max(0,u.length-65600);
+  for(let i=u.length-22;i>=min;i--){if(dv.getUint32(i,true)===0x06054b50){eo=i;break;}}
+  if(eo<0)return null;
+  const n=dv.getUint16(eo+10,true),cdOff=dv.getUint32(eo+16,true);let p=cdOff;
+  const entries=[],td=new TextDecoder('utf-8');
+  for(let k=0;k<n&&k<20000;k++){
+    if(p+46>u.length||dv.getUint32(p,true)!==0x02014b50)break;
+    const fl=dv.getUint16(p+8,true),method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),usize=dv.getUint32(p+24,true);
+    const nl=dv.getUint16(p+28,true),el=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lho=dv.getUint32(p+42,true);
+    entries.push({name:td.decode(u.subarray(p+46,p+46+nl)),method,csize,usize,lho,enc:!!(fl&1)});
+    p+=46+nl+el+cl;
+  }
+  /* blok tanda tangan APK v2/v3 berada tepat sebelum central directory */
+  let sigBlock=false;
+  if(cdOff>=24){const m='APK Sig Block 42';let ok=true;for(let i=0;i<16;i++)if(u[cdOff-16+i]!==m.charCodeAt(i)){ok=false;break;}sigBlock=ok;}
+  return{entries,sigBlock};
+}
+async function inflateRaw(bytes,limit){
+  const ds=new DecompressionStream('deflate-raw'),w=ds.writable.getWriter();
+  w.write(bytes).catch(()=>{});w.close().catch(()=>{});
+  const rd=ds.readable.getReader(),parts=[];let tot=0;
+  try{
+    for(;;){
+      const {done,value}=await rd.read();
+      if(done)break;
+      tot+=value.length;
+      if(tot>limit){try{await rd.cancel();}catch(e){}return null;}
+      parts.push(value);
+    }
+  }catch(e){return null;}
+  const out=new Uint8Array(tot);let o=0;for(const x of parts){out.set(x,o);o+=x.length;}
+  return out;
+}
+async function zipRead(buf,e,limit){
+  const u=new Uint8Array(buf),dv=new DataView(buf);
+  if(e.enc||e.lho+30>u.length||dv.getUint32(e.lho,true)!==0x04034b50)return null;
+  const start=e.lho+30+dv.getUint16(e.lho+26,true)+dv.getUint16(e.lho+28,true);
+  if(start+e.csize>u.length)return null;
+  const raw=u.subarray(start,start+e.csize);
+  if(e.method===0)return raw.length<=limit?raw:null;
+  if(e.method===8){
+    if(e.usize>limit)return null;
+    if(typeof DecompressionStream==='undefined')return undefined;
+    return inflateRaw(raw,limit);
+  }
+  return null;
+}
+
+/* ---- XML biner Android (AXML) ---- */
+function parseAXML(u8){
+  const L=u8.length,dv=new DataView(u8.buffer,u8.byteOffset,L);
+  if(L<16||dv.getUint16(0,true)!==0x0003)return null;
+  const total=Math.min(dv.getUint32(4,true),L);
+  let p=dv.getUint16(2,true),strings=[],resmap=[];
+  const u8d=new TextDecoder('utf-8'),u16d=new TextDecoder('utf-16le');
+  const out={manifest:{},sdk:{},app:{},perms:[],comps:[]};
+  const stack=[];
+  function pool(c){
+    const cnt=Math.min(dv.getUint32(c+8,true),30000),fl=dv.getUint32(c+16,true),ss=c+dv.getUint32(c+20,true),op=c+dv.getUint16(c+2,true),res=[];
+    for(let i=0;i<cnt;i++){
+      let o=ss+dv.getUint32(op+i*4,true);
+      if(o<0||o+2>L){res.push('');continue;}
+      if(fl&0x100){
+        if(u8[o]&0x80)o+=2;else o+=1;
+        let bl=u8[o];if(bl&0x80){bl=((bl&0x7f)<<8)|u8[o+1];o+=2;}else o+=1;
+        res.push(u8d.decode(u8.subarray(o,Math.min(L,o+bl))));
+      }else{
+        let l=dv.getUint16(o,true);if(l&0x8000){l=((l&0x7fff)<<16)|dv.getUint16(o+2,true);o+=4;}else o+=2;
+        res.push(u16d.decode(u8.subarray(o,Math.min(L,o+l*2))));
+      }
+    }
+    return res;
+  }
+  const S=i=>(i>=0&&i<strings.length)?strings[i]:'';
+  while(p+8<=total){
+    const type=dv.getUint16(p,true),sz=dv.getUint32(p+4,true);
+    if(sz<8||p+sz>L)break;
+    if(type===0x0001)strings=pool(p);
+    else if(type===0x0180){for(let i=p+dv.getUint16(p+2,true);i+4<=p+sz;i+=4)resmap.push(dv.getUint32(i,true));}
+    else if(type===0x0102){
+      const tag=S(dv.getInt32(p+20,true)),as=dv.getUint16(p+24,true),asz=dv.getUint16(p+26,true)||20,ac=Math.min(dv.getUint16(p+28,true),200);
+      const attrs={};
+      for(let i=0;i<ac;i++){
+        const b=p+16+as+i*asz;if(b+20>L)break;
+        const ni=dv.getInt32(b+4,true),raw=dv.getInt32(b+8,true),dt=u8[b+15],data=dv.getUint32(b+16,true);
+        const nm=APK_RES_NAMES[resmap[ni]]||S(ni);
+        let val;
+        if(raw!==-1)val=S(raw);
+        else if(dt===0x03)val=S(data);
+        else if(dt===0x12)val=data!==0;
+        else if(dt===0x10||dt===0x11)val=data|0;
+        else val='@'+data.toString(16);
+        if(nm)attrs[nm]=val;
+      }
+      const el={tag,attrs};stack.push(el);
+      if(tag==='manifest')out.manifest=attrs;
+      else if(tag==='uses-sdk')out.sdk=attrs;
+      else if(tag==='application')out.app=attrs;
+      else if(tag==='uses-permission'||tag==='uses-permission-sdk-23'){if(typeof attrs.name==='string')out.perms.push(attrs.name);}
+      else if(['service','receiver','activity','activity-alias','provider'].includes(tag)){el.comp={tag,name:String(attrs.name||''),perm:String(attrs.permission||''),exported:attrs.exported,actions:[]};out.comps.push(el.comp);}
+      else if(tag==='action'&&typeof attrs.name==='string'){
+        for(let k=stack.length-2;k>=0;k--)if(stack[k].comp){stack[k].comp.actions.push(attrs.name);break;}
+      }
+    }
+    else if(type===0x0103)stack.pop();
+    p+=sz;
+  }
+  return out;
+}
+
+/* ---- sertifikat (PKCS#7 di META-INF) ---- */
+function derTLV(u,o,end){
+  if(o+2>end)return null;
+  const tag=u[o];let l=u[o+1],h=2;
+  if(l&0x80){const n=l&0x7f;if(n<1||n>4||o+2+n>end)return null;l=0;for(let i=0;i<n;i++)l=l*256+u[o+2+i];h=2+n;}
+  if(o+h+l>end)return null;
+  return{tag,start:o+h,end:o+h+l,hdr:h,off:o};
+}
+function derKids(u,t){const k=[];let o=t.start;while(o<t.end){const c=derTLV(u,o,t.end);if(!c)break;k.push(c);o=c.end;}return k;}
+function derOID(u,t){
+  const b=u.subarray(t.start,t.end);if(!b.length)return'';
+  const p=[Math.floor(b[0]/40),b[0]%40];let v=0;
+  for(let i=1;i<b.length;i++){v=v*128+(b[i]&0x7f);if(!(b[i]&0x80)){p.push(v);v=0;}}
+  return p.join('.');
+}
+function derName(u,t){
+  const M={'2.5.4.3':'CN','2.5.4.10':'O','2.5.4.11':'OU','2.5.4.6':'C','2.5.4.8':'ST','2.5.4.7':'L'},parts=[];
+  for(const set of derKids(u,t))for(const seq of derKids(u,set)){
+    const k=derKids(u,seq);if(k.length<2)continue;
+    const oid=derOID(u,k[0]);
+    const val=new TextDecoder(k[1].tag===0x1e?'utf-16be':'utf-8').decode(u.subarray(k[1].start,k[1].end));
+    parts.push((M[oid]||oid)+'='+val);
+  }
+  return parts.join(', ');
+}
+function derTime(u,t){
+  const s=new TextDecoder().decode(u.subarray(t.start,t.end));
+  let m=t.tag===0x17?s.match(/^(\d\d)(\d\d)(\d\d)/):s.match(/^(\d{4})(\d\d)(\d\d)/);
+  if(!m)return null;
+  let y=+m[1];if(t.tag===0x17)y+=y>=50?1900:2000;
+  return new Date(Date.UTC(y,+m[2]-1,+m[3]));
+}
+async function parseCert(u8){
+  const top=derTLV(u8,0,u8.length);if(!top||top.tag!==0x30)return null;
+  const k1=derKids(u8,top);if(k1.length<2)return null;
+  const sd0=derKids(u8,k1[1])[0];if(!sd0)return null;
+  const certs=derKids(u8,sd0).find(c=>c.tag===0xa0);if(!certs)return null;
+  const cert=derKids(u8,certs)[0];if(!cert)return null;
+  const tbs=derKids(u8,cert)[0];if(!tbs)return null;
+  const f=derKids(u8,tbs);let i=0;if(f[0]&&f[0].tag===0xa0)i=1;
+  const issuer=f[i+2],valid=f[i+3],subject=f[i+4];
+  if(!issuer||!valid||!subject)return null;
+  const vk=derKids(u8,valid);
+  const der=u8.slice(cert.off,cert.end);
+  const fp=[...new Uint8Array(await crypto.subtle.digest('SHA-256',der))].map(b=>b.toString(16).padStart(2,'0')).join(':');
+  return{subject:derName(u8,subject),issuer:derName(u8,issuer),from:vk[0]?derTime(u8,vk[0]):null,to:vk[1]?derTime(u8,vk[1]):null,fp};
+}
+
+/* ---- merek: id paket resmi yang saya kenal (daftar tidak lengkap) ---- */
+const APK_BRANDS=[
+  {n:'WhatsApp',kw:['whatsapp'],ok:['com.whatsapp','com.whatsapp.w4b']},
+  {n:'BRImo (BRI)',kw:['brimo','bri'],ok:['id.co.bri.']},
+  {n:'Livin (Mandiri)',kw:['livin','mandiri'],ok:['id.bmri.','com.bankmandiri.']},
+  {n:'BCA',kw:['bca','klikbca','mybca'],ok:['com.bca']},
+  {n:'BNI',kw:['bni'],ok:['src.com.bni']},
+  {n:'DANA',kw:['dana'],ok:['id.dana']},
+  {n:'Shopee',kw:['shopee'],ok:['com.shopee.']},
+  {n:'Tokopedia',kw:['tokopedia'],ok:['com.tokopedia.']},
+  {n:'Gojek/GoPay',kw:['gojek','gopay'],ok:['com.gojek.']},
+  {n:'OVO',kw:['ovo'],ok:['ovo.id']},
+  {n:'Telkomsel',kw:['telkomsel'],ok:['com.telkomsel.']},
+  {n:'Telegram',kw:['telegram'],ok:['org.telegram.']}
+];
+const APK_LURE=/(undangan|resi|paket|kurir|tilang|bansos|pajak|bpjs|surat|panggilan|foto|video|undian|hadiah|klaim|tagihan|tarif|pdf|dokumen)/i;
+const APK_BANKPKG=['id.co.bri.brimo','com.bca','id.bmri.livin','src.com.bni','id.dana','ovo.id','com.shopee.id','com.gojek.app','com.tokopedia.tkpd','com.telkomsel.telkomselcm'];
+const APK_STR=[
+  {t:'Webhook Discord di dalam aplikasi',d:'Alamat webhook Discord sering dipakai untuk mengirim data curian.',sev:'high',re:/discord(app)?\.com\/api\/webhooks\//i},
+  {t:'Bot Telegram di dalam aplikasi',d:'Alamat API bot Telegram sering dipakai untuk mengirim SMS, OTP, atau data lain ke penyerang.',sev:'high',re:/api\.telegram\.org\/bot/i},
+  {t:'Alamat .onion (Tor)',d:'Aplikasi berisi alamat layanan Tor, sering untuk komunikasi tersembunyi.',sev:'medium',re:/\b[a-z2-7]{16,56}\.onion\b/i},
+  {t:'Memuat kode tambahan saat berjalan',d:'DexClassLoader atau sejenisnya dipakai untuk mengunduh dan menjalankan kode yang tidak ada di APK awal. Teknik umum untuk menyembunyikan isi.',sev:'medium',re:/DexClassLoader|InMemoryDexClassLoader/},
+  {t:'Mengirim SMS dari dalam aplikasi',d:'Memakai SmsManager untuk mengirim pesan. Malware memakainya untuk langganan berbayar atau menyebar ke kontak.',sev:'medium',re:/sendTextMessage|sendMultipartTextMessage|sendDataMessage/},
+  {t:'Membaca kotak masuk SMS',d:'Mengakses content://sms atau memproses pesan masuk, jalur utama pencurian OTP.',sev:'medium',re:/content:\/\/sms|SmsMessage;->createFromPdu|createFromPdu/},
+  {t:'Menyembunyikan ikon aplikasi',d:'setComponentEnabledSetting dipakai agar ikon hilang dari layar. Malware melakukannya supaya sulit dihapus.',sev:'medium',re:/setComponentEnabledSetting/},
+  {t:'Mengunci layar atau menghapus data (admin perangkat)',d:'Memakai lockNow, resetPassword, atau wipeData. Pola ransomware dan penguncian layar di HP.',sev:'high',re:/DevicePolicyManager[\s\S]{0,4000}?(lockNow|resetPassword|wipeData)|(lockNow|resetPassword|wipeData)[\s\S]{0,4000}?DevicePolicyManager/},
+  {t:'Merekam layar',d:'Memakai MediaProjection untuk menangkap isi layar, sering dipakai untuk mengintip aplikasi bank.',sev:'medium',re:/MediaProjection/},
+  {t:'Menjalankan perintah root atau shell',d:'Ada pemanggilan su atau Runtime.exec ke shell.',sev:'medium',re:/\/system\/(x)?bin\/su\b|\bsu\s+-c\b|Ljava\/lang\/Runtime;->exec/},
+  {t:'Mengintip aplikasi yang sedang dibuka',d:'Memantau aplikasi di layar depan lewat UsageStatsManager atau getRunningTasks, dipakai untuk memunculkan layar palsu di atas aplikasi bank.',sev:'medium',re:/UsageStatsManager|getRunningTasks|getRunningAppProcesses/}
+];
+const APK_TEXT_PIN=/(masukkan|input|isi)[^\n]{0,30}(pin|otp|kode verifikasi|password|kata sandi)|nomor kartu|kode otp|pin atm/i;
+const APK_URL_IGNORE=/(^|\.)(android\.com|googleapis\.com|google\.com|gstatic\.com|googleusercontent\.com|w3\.org|apache\.org|schemas\.android\.com|xmlpull\.org|mozilla\.org|example\.com|github\.com|kotlinlang\.org|jetbrains\.com|firebaseio\.com|firebase\.google\.com|app-measurement\.com|play\.google\.com|youtube\.com|facebook\.com|twitter\.com|crashlytics\.com|sentry\.io|branch\.io|adjust\.com|appsflyer\.com|doubleclick\.net|gvt1\.com|ggpht\.com|unity3d\.com|admob\.com|mozilla\.org|bouncycastle\.org|eclipse\.org|oracle\.com|java\.com|sun\.com|slf4j\.org|joda\.org|xmlsoap\.org|openid\.net|ietf\.org|iana\.org|ssl\.com|digicert\.com|letsencrypt\.org)$/i;
+
+async function analyzeAPK(buf,add,fname){
+  const Z=zipEntries(buf);if(!Z)return;
+  const names=Z.entries.map(e=>e.name),LIM=40*1048576;
+  const man=Z.entries.find(e=>e.name==='AndroidManifest.xml');
+  if(!man){add('medium','APK tanpa AndroidManifest.xml','Arsip ini bukan APK yang utuh. Bisa rusak atau sengaja dimanipulasi.');return;}
+  let mx=null;
+  const mb=await zipRead(buf,man,LIM);
+  if(mb===undefined){add('info','Browser belum mendukung pembongkaran ZIP','Fitur DecompressionStream tidak tersedia, jadi isi APK tidak bisa dibaca. Coba Chrome, Edge, atau Safari terbaru.');return;}
+  if(mb)mx=parseAXML(mb);
+  if(!mx){add('medium','Manifest tidak terbaca','AndroidManifest.xml tidak bisa diuraikan. Bisa sengaja dirusak untuk mengelabui pemindai, tetapi bisa juga format yang belum saya dukung.');}
+  const perms=new Set(),pkg=mx?String(mx.manifest.package||''):'';
+  if(mx)for(const p of mx.perms){perms.add(p.replace(/^android\.permission\./,'').replace(/^.*\./,''));}
+  const has=n=>perms.has(n);
+  const comps=mx?mx.comps:[];
+  const a11y=comps.some(c=>c.perm==='android.permission.BIND_ACCESSIBILITY_SERVICE'||c.actions.includes('android.accessibilityservice.AccessibilityService'));
+  const notif=comps.some(c=>c.perm==='android.permission.BIND_NOTIFICATION_LISTENER_SERVICE'||c.actions.includes('android.service.notification.NotificationListenerService'));
+  const admin=comps.some(c=>c.perm==='android.permission.BIND_DEVICE_ADMIN'||c.actions.includes('android.app.action.DEVICE_ADMIN_ENABLED'));
+  const smsRead=has('READ_SMS')||has('RECEIVE_SMS'),smsSend=has('SEND_SMS'),overlay=has('SYSTEM_ALERT_WINDOW');
+  const target=mx&&mx.sdk.targetSdkVersion!==undefined?Number(mx.sdk.targetSdkVersion):null;
+
+  /* izin dan komponen, satu temuan per pola */
+  const traits=[];
+  if(smsRead)traits.push('membaca SMS');
+  if(notif)traits.push('membaca notifikasi');
+  if(a11y)traits.push('layanan aksesibilitas');
+  if(overlay)traits.push('overlay di atas aplikasi lain');
+  if(admin)traits.push('admin perangkat');
+  if((smsRead||notif)&&(a11y||overlay)){
+    add('high','Pola pencuri OTP dan perbankan','Gabungan '+traits.join(', ')+'. Kombinasi ini khas trojan perbankan: membaca kode OTP lalu mengendalikan atau menutupi layar. Aplikasi sah jarang membutuhkan semuanya sekaligus.');
+  }else if(a11y){
+    add('medium','Memakai layanan aksesibilitas','Layanan ini bisa membaca isi layar dan menekan tombol atas nama Anda. Sah untuk alat bantu, tetapi jadi pintu utama malware Android.');
+  }else if(smsRead||notif){
+    add('medium','Bisa membaca SMS atau notifikasi',traits.join(', ')+'. OTP bank masuk lewat jalur ini. Pastikan aplikasinya memang butuh.');
+  }
+  if(overlay&&!((smsRead||notif)&&(a11y||overlay)))add('low','Boleh tampil di atas aplikasi lain','Izin overlay dipakai untuk membuat layar login palsu di atas aplikasi bank, tetapi juga oleh aplikasi sah seperti gelembung chat.');
+  if(admin)add('medium','Meminta hak admin perangkat','Bisa mengunci layar dan mempersulit penghapusan aplikasi.');
+  if(smsSend&&has('READ_CONTACTS'))add('medium','Bisa mengirim SMS ke kontak','Izin kirim SMS dan baca kontak dipakai malware untuk menyebar atau berlangganan layanan berbayar.');
+  else if(smsSend)add('low','Bisa mengirim SMS','Aplikasi bisa mengirim pesan dari nomor Anda, termasuk yang berbayar.');
+  if(has('REQUEST_INSTALL_PACKAGES')){
+    const emb=names.filter(n=>/^(assets|res\/raw)\/.*\.(apk|dex|jar)$/i.test(n)||/\.apk$/i.test(n)&&n!==fname);
+    if(emb.length)add('high','Membawa dan memasang aplikasi lain','Ada berkas program tertanam ('+emb.slice(0,2).join(', ')+') dan izin memasang aplikasi. Pola dropper.');
+    else add('low','Boleh memasang aplikasi lain','Dipakai oleh peramban dan toko aplikasi, tetapi juga oleh dropper.');
+  }
+  const risky=['READ_CALL_LOG','CALL_PHONE','RECORD_AUDIO','CAMERA','ACCESS_FINE_LOCATION','READ_CONTACTS','MANAGE_EXTERNAL_STORAGE','QUERY_ALL_PACKAGES','PACKAGE_USAGE_STATS','READ_SMS','RECEIVE_SMS','SEND_SMS','SYSTEM_ALERT_WINDOW','DISABLE_KEYGUARD'].filter(has);
+  if(risky.length>=8)add('medium','Meminta izin sangat banyak',risky.length+' izin sensitif: '+risky.slice(0,8).map(p=>APK_PERM_NOTE[p]||p).join(', ')+'. Aplikasi biasa jarang butuh sebanyak ini.');
+  if(target!==null&&target<23&&risky.length>=2)add('medium','Dibuat untuk Android lama (target '+target+')','Aplikasi yang menarget di bawah Android 6 mendapat semua izin saat dipasang tanpa pertanyaan satu per satu. Malware sering sengaja memilih ini.');
+  if(mx&&mx.app.debuggable===true)add('low','Mode debug aktif','Aplikasi rilis resmi biasanya tidak dalam mode debug.');
+
+  /* nama paket dan nama file */
+  if(pkg){
+    const toks=pkg.toLowerCase().split(/[._]/);
+    for(const b of APK_BRANDS){
+      if(b.ok.some(o=>pkg.toLowerCase()===o||(o.endsWith('.')&&pkg.toLowerCase().startsWith(o))))continue;
+      const hit=b.kw.find(k=>toks.some(t=>t===k||(k.length>=5&&t.includes(k))));
+      if(hit){add('medium','Nama paket memuat "'+hit+'" tetapi bukan id resmi '+b.n,'Paket ini bernama '+pkg+'. Daftar id resmi saya tidak lengkap, jadi periksa sendiri: pasang aplikasi '+b.n+' hanya dari Google Play atau situs resminya.');break;}
+    }
+    if(APK_LURE.test(pkg))add('low','Nama paket berisi kata pancingan','Paket '+pkg+' memuat kata seperti undangan, resi, atau tilang. Aplikasi sah jarang dinamai begitu.');
+  }
+  if(APK_LURE.test(fname||''))add('medium','Nama file memancing','File APK bernama "'+fname+'". Penipuan lewat chat sering memakai nama seperti undangan, resi paket, atau surat tilang agar korban memasangnya.');
+
+  /* sertifikat */
+  const sigEntry=Z.entries.find(e=>/^META-INF\/[^\/]+\.(RSA|DSA|EC)$/i.test(e.name));
+  let certInfo=null;
+  if(sigEntry){
+    try{const b=await zipRead(buf,sigEntry,2*1048576);if(b)certInfo=await parseCert(b);}catch(e){}
+  }
+  if(certInfo){
+    if(/android debug/i.test(certInfo.subject))add('medium','Ditandatangani dengan kunci debug','Kunci debug bukan identitas pengembang. Aplikasi rilis resmi dari toko tidak memakainya.');
+    add('info','Tanda tangan pengembang','Pemilik: '+certInfo.subject+'. Sidik jari SHA-256: '+certInfo.fp+'. Bandingkan dengan aplikasi resmi yang sudah terpasang; sidik jari yang berbeda berarti pembuatnya berbeda.');
+  }else if(Z.sigBlock){
+    add('info','Tanda tangan v2 atau v3','APK memakai skema tanda tangan modern yang tidak dibaca oleh pemindai ini, jadi identitas pengembangnya tidak ditampilkan.');
+  }else if(!sigEntry){
+    add('medium','Tidak ada tanda tangan','APK tanpa tanda tangan tidak bisa dipasang normal. Ini tanda file diubah atau dirakit tidak wajar.');
+  }
+
+  /* string di dalam kode */
+  const dexes=Z.entries.filter(e=>/^classes\d*\.dex$/i.test(e.name)).slice(0,6);
+  let strs='';
+  for(const d of dexes){
+    try{const b=await zipRead(buf,d,LIM);if(b)strs+=asciiStrings(b,3000000)+'\n';}catch(e){}
+  }
+  if(strs){
+    for(const r of APK_STR)if(r.re.test(strs))add(r.sev,r.t,r.d);
+    const banks=APK_BANKPKG.filter(p=>strs.includes(p));
+    if(banks.length>=2)add('high','Menyebut banyak aplikasi bank dan dompet digital','Kode memuat id paket '+banks.slice(0,4).join(', ')+'. Trojan perbankan memantau aplikasi ini untuk menutupinya dengan layar login palsu.');
+    if(APK_TEXT_PIN.test(strs)&&(a11y||overlay||smsRead))add('medium','Berisi kalimat yang meminta PIN atau OTP','Ada teks seperti "masukkan PIN" atau "kode OTP" di dalam aplikasi yang juga punya izin sensitif.');
+    /* alamat server */
+    const urls=[...new Set((strs.match(/https?:\/\/[^\s"'<>\\]{4,120}/gi)||[]))];
+    const bad=[];let worst=false;
+    for(const u of urls){
+      let h;try{h=new URL(u).hostname.toLowerCase();}catch(e){continue;}
+      if(APK_URL_IGNORE.test(h))continue;
+      let r;try{r=analyzeURL(u);}catch(e){continue;}
+      if(r&&r.verdict&&r.verdict!=='ok'){bad.push(u.slice(0,80));if(r.verdict==='bad')worst=true;}
+      else if(/^\d{1,3}(\.\d{1,3}){3}$/.test(h)){bad.push(u.slice(0,80));worst=true;}
+    }
+    if(bad.length)add(worst||bad.length>=3?'medium':'low','Alamat server mencurigakan di dalam kode',bad.slice(0,4).join(', ')+(bad.length>4?' (+'+(bad.length-4)+' lagi)':'')+'. Alamat IP langsung, domain meniru merek, atau akhiran domain murahan.');
+  }
+
+  /* berkas tertanam dan struktur */
+  const emb2=names.filter(n=>/^(assets|res\/raw|lib)\/.*\.(apk|dex|jar)$/i.test(n));
+  if(emb2.length&&!has('REQUEST_INSTALL_PACKAGES'))add('medium','Ada berkas program di dalam aset',emb2.slice(0,3).join(', ')+'. Aplikasi bisa memuatnya diam-diam saat berjalan.');
+  if(!dexes.length)add('medium','Tidak ada classes.dex','APK tanpa kode terkompilasi biasa. Bisa pembungkus atau file yang dirakit tidak wajar.');
+
+  /* ringkasan */
+  if(mx)add('info','Ringkasan aplikasi Android',
+    'Paket '+(pkg||'?')+', versi '+(mx.manifest.versionName||'?')+', min SDK '+(mx.sdk.minSdkVersion!==undefined?mx.sdk.minSdkVersion:'?')+', target SDK '+(target!==null?target:'?')+'. '+perms.size+' izin, '+comps.length+' komponen, '+dexes.length+' berkas kode.'+
+    (risky.length?' Izin sensitif: '+risky.slice(0,8).map(p=>APK_PERM_NOTE[p]||p).join(', ')+'.':''));
+}
+
 /* ---------- pemindaian file ---------- */
 async function scanFile(file){
   const f=[];const add=(sev,t,d)=>f.push({sev,t,d});
@@ -586,7 +922,10 @@ async function scanFile(file){
       if(z.names.some(n=>/(^|\/)\.\.(\/|\\)/.test(n)))add('high','Jalur keluar folder di dalam arsip','Ada entri dengan "../" yang bisa menimpa file di luar folder tujuan.');
       if(z.enc)add('low','Arsip dilindungi password','Isi '+z.enc+' entri tidak bisa dibaca. Penyerang sering memakai ini untuk lolos dari pemindai.');
       if(z.total>10000)add('low','Jumlah entri sangat besar','Ada '+z.total+' entri. Bisa jadi bom arsip.');
-      if(isApk)add('info','Aplikasi Android (APK)','Pasang hanya dari sumber resmi. Pemindai ini tidak membuka isi kode aplikasinya.');
+      if(isApk){
+        add('info','Aplikasi Android (APK)','Pasang aplikasi hanya dari Google Play atau situs resmi yang Anda ketik sendiri. Pemindai ini membaca izin, manifest, sertifikat, dan string, tetapi tidak menjalankan aplikasinya.');
+        try{await analyzeAPK(buf,add,name);}catch(e){add('info','Analisis APK mendalam gagal','Struktur APK tidak wajar atau rusak, jadi hanya pemeriksaan arsip yang dipakai.');}
+      }
       add('info','Isi arsip dibaca','Ada '+z.total+' entri.');
     }
   }
@@ -607,6 +946,165 @@ function finish(file,f,h256,h1,label){
 }
 
 /* ---------- analisis URL ---------- */
+/* ---------- pemeriksa tautan: merek Indonesia, pemendek, bahasa penipuan ---------- */
+const SHORTENERS=new Set(['bit.ly','bitly.com','tinyurl.com','t.co','is.gd','v.gd','cutt.ly','rebrand.ly','s.id','shorturl.at','ow.ly','tiny.cc','bit.do','t.ly','rb.gy','soo.gd','lnkd.in','buff.ly','goo.gl','adf.ly','ouo.io','bc.vc','shrtco.de','clck.ru','qr.ae','tr.ee','lnk.bio','kutt.it','l.wl.co','x.co']);
+const SLD2=['co.id','or.id','go.id','ac.id','web.id','my.id','sch.id','net.id','biz.id','desa.id','mil.id','ponpes.id','com.au','co.uk','com.sg','com.my','co.jp','com.br','co.in','com.ph'];
+function regDomain(host){const l=host.split('.');return SLD2.some(t=>host.endsWith('.'+t))?l.slice(-3).join('.'):l.slice(-2).join('.');}
+/* Daftar domain resmi disusun manual dan bisa tidak lengkap. Periksa kembali dan tambahkan sesuai kebutuhan. */
+const BRANDS=[
+  {n:'BCA',kw:['bca','klikbca','mybca'],full:['klikbca','mybca'],ok:['bca.co.id','klikbca.com','mybca.co.id']},
+  {n:'BRI',kw:['bri','brimo'],full:['brimo'],ok:['bri.co.id']},
+  {n:'BNI',kw:['bni'],full:[],ok:['bni.co.id']},
+  {n:'Bank Mandiri',kw:['mandiri','livin'],full:['bankmandiri'],ok:['bankmandiri.co.id','mandiri.co.id']},
+  {n:'CIMB Niaga',kw:['cimb','cimbniaga'],full:['cimbniaga'],ok:['cimbniaga.co.id']},
+  {n:'BTN',kw:['btn'],full:[],ok:['btn.co.id']},
+  {n:'Bank Danamon',kw:['danamon'],full:['danamon'],ok:['danamon.co.id']},
+  {n:'Bank Permata',kw:['permata','permatabank'],full:['permatabank'],ok:['permatabank.com']},
+  {n:'BSI',kw:['bsi'],full:[],ok:['bankbsi.co.id','bsi.co.id']},
+  {n:'Maybank',kw:['maybank'],full:['maybank'],ok:['maybank.co.id']},
+  {n:'OCBC',kw:['ocbc'],full:[],ok:['ocbc.id']},
+  {n:'Jenius',kw:['jenius'],full:['jenius'],ok:['jenius.com']},
+  {n:'DANA',kw:['dana'],full:[],ok:['dana.id']},
+  {n:'GoPay/Gojek',kw:['gopay','gojek'],full:['gopay','gojek'],ok:['gopay.co.id','gojek.com','gojek.co.id']},
+  {n:'OVO',kw:['ovo'],full:[],ok:['ovo.id']},
+  {n:'LinkAja',kw:['linkaja'],full:['linkaja'],ok:['linkaja.id']},
+  {n:'ShopeePay/Shopee',kw:['shopee','shopeepay'],full:['shopee'],ok:['shopee.co.id','shopee.com','shp.ee']},
+  {n:'Tokopedia',kw:['tokopedia'],full:['tokopedia'],ok:['tokopedia.com']},
+  {n:'Bukalapak',kw:['bukalapak'],full:['bukalapak'],ok:['bukalapak.com']},
+  {n:'Lazada',kw:['lazada'],full:['lazada'],ok:['lazada.co.id','lazada.com']},
+  {n:'Blibli',kw:['blibli'],full:['blibli'],ok:['blibli.com']},
+  {n:'JNE',kw:['jne'],full:[],ok:['jne.co.id']},
+  {n:'J&T Express',kw:['jnt'],full:[],ok:['jet.co.id','jtexpress.co.id']},
+  {n:'SiCepat',kw:['sicepat'],full:['sicepat'],ok:['sicepat.com']},
+  {n:'AnterAja',kw:['anteraja'],full:['anteraja'],ok:['anteraja.id']},
+  {n:'Pos Indonesia',kw:['posindonesia','pospay'],full:['posindonesia'],ok:['posindonesia.co.id']},
+  {n:'Lion Parcel',kw:['lionparcel'],full:['lionparcel'],ok:['lionparcel.com']},
+  {n:'BPJS',kw:['bpjs','bpjsketenagakerjaan'],full:['bpjsketenagakerjaan'],ok:['bpjsketenagakerjaan.go.id','bpjs-kesehatan.go.id']},
+  {n:'Pajak (DJP)',kw:['pajak','djp'],full:[],ok:['pajak.go.id']},
+  {n:'PLN',kw:['pln'],full:[],ok:['pln.co.id']},
+  {n:'Telkomsel',kw:['telkomsel'],full:['telkomsel'],ok:['telkomsel.com']},
+  {n:'Indosat',kw:['indosat','indosatooredoo'],full:['indosatooredoo'],ok:['indosat.com','indosatooredoo.com']},
+  {n:'WhatsApp',kw:['whatsapp'],full:['whatsapp'],ok:['whatsapp.com','wa.me','whatsapp.net']},
+  {n:'Instagram',kw:['instagram'],full:['instagram'],ok:['instagram.com']},
+  {n:'Facebook',kw:['facebook'],full:['facebook'],ok:['facebook.com','fb.com','fb.me']},
+  {n:'TikTok',kw:['tiktok'],full:['tiktok'],ok:['tiktok.com']},
+  {n:'Google',kw:['google'],full:['google'],ok:['google.com','google.co.id','goo.gl','gstatic.com','googleapis.com','youtube.com']},
+  {n:'Apple',kw:['icloud'],full:['icloud'],ok:['apple.com','icloud.com']},
+  {n:'Microsoft',kw:['microsoft'],full:['microsoft'],ok:['microsoft.com','live.com','office.com','outlook.com']},
+  {n:'Netflix',kw:['netflix'],full:['netflix'],ok:['netflix.com']},
+  {n:'PayPal',kw:['paypal'],full:['paypal'],ok:['paypal.com']},
+  {n:'Binance',kw:['binance'],full:['binance'],ok:['binance.com']}
+];
+const LUREWORDS=/(^|[.\-_])(login|signin|verify|verifikasi|secure|update|account|akun|wallet|confirm|konfirmasi|bonus|gratis|hadiah|klaim|claim|slot|gacor|judi|undian|cekresi|resi|tilang)([.\-_0-9]|$)/;
+const ABUSED_TLD=/\.(zip|mov|xyz|top|tk|ml|ga|cf|gq|click|work|loan|icu|buzz|rest|cyou|sbs|cfd|shop|vip|pw|cc|monster|bond|lol|link)$/;
+const FREEHOST=/(\.|^)(workers\.dev|pages\.dev|vercel\.app|netlify\.app|github\.io|blogspot\.com|weebly\.com|wixsite\.com|000webhostapp\.com|web\.app|firebaseapp\.com|glitch\.me|repl\.co|herokuapp\.com|ngrok(-free)?\.(io|app|dev)|trycloudflare\.com|duckdns\.org|ddns\.net|hopto\.org|zapto\.org|serveo\.net)$/;
+function lev(a,b){
+  if(a===b)return 0;if(Math.abs(a.length-b.length)>2)return 9;
+  let p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c;}
+  return p[b.length];
+}
+function leetVariants(s){
+  const v=new Set([s]);
+  const a=s.replace(/0/g,'o').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t').replace(/@/g,'a').replace(/\$/g,'s').replace(/rn/g,'m').replace(/vv/g,'w');
+  v.add(a.replace(/1/g,'l'));v.add(a.replace(/1/g,'i'));
+  return[...v];
+}
+/* Mengembalikan daftar temuan terkait merek untuk satu nama host */
+function brandCheck(host,add){
+  const rd=regDomain(host),regLabel=rd.split('.')[0];
+  const toks=host.split(/[.\-_]/).filter(Boolean);
+  const pancing=LUREWORDS.test(host)||ABUSED_TLD.test(host);
+  const seen=new Set();
+  for(const b of BRANDS){
+    if(b.ok.some(d=>rd===d||host===d))continue;                       // domain resmi
+    /* 1. domain resmi dipakai sebagai subdomain di domain lain (bca.co.id.verifikasi.top) */
+    const sub=b.ok.find(d=>host.includes(d+'.')||host.endsWith('.'+d+'-')||host.includes('.'+d+'.'));
+    if(sub&&!seen.has(b.n)){seen.add(b.n);add('high','Alamat resmi '+b.n+' dipakai sebagai subdomain palsu','Teks "'+sub+'" muncul di depan, padahal domain sebenarnya adalah '+rd+'. Ini teknik klasik untuk meniru situs resmi.');continue;}
+    /* 2. kata merek sebagai token utuh (atau berawalan lalu angka), kata panjang boleh sebagian */
+    const norm=toks.flatMap(leetVariants);
+    const hit=b.kw.find(k=>norm.some(t=>t===k||(k.length>=6&&t.includes(k))||(t.startsWith(k)&&/^\d+$/.test(t.slice(k.length)))));
+    if(hit&&!seen.has(b.n)){
+      seen.add(b.n);
+      add(pancing?'high':'medium','Domain menyerupai '+b.n,'Kata "'+hit+'" muncul di alamat, tetapi domain induknya '+rd+' bukan milik resmi ('+b.ok.slice(0,3).join(', ')+').'+(pancing?' Ditambah kata pancingan atau akhiran domain yang sering disalahgunakan.':''));
+      continue;
+    }
+    /* 3. salah ketik (typosquatting) pada nama panjang */
+    for(const f of b.full){
+      const cand=leetVariants(regLabel.replace(/-/g,''));
+      const d=Math.min(...cand.map(c=>lev(c,f)));
+      if(f.length>=5&&d>=1&&d<=(f.length>=8?2:1)&&!seen.has(b.n)){seen.add(b.n);add('high','Ejaan mirip '+b.n,'"'+regLabel+'" hanya berbeda '+d+' huruf dari "'+f+'". Penipu mendaftarkan nama yang salah ketik atau mirip.');break;}
+    }
+  }
+}
+
+/* ---------- pola bahasa penipuan (Indonesia) ---------- */
+const SCAM=[
+  {sev:'high',t:'Umpan file APK atau aplikasi',d:'Pesan meminta Anda memasang aplikasi atau membuka "undangan", "tilang", atau "foto" berupa file. Ini cara paling umum APK pencuri OTP disebarkan lewat chat.',
+   re:/(undangan (pernikahan|digital|nikah|resepsi)|file undangan|surat (tilang|panggilan|undangan|pemberitahuan|teguran)|e-?tilang|tilang elektronik|lihat (foto|video) (kamu|anda|mu)|(install|instal|pasang|unduh|download)(asi)?( ulang)?( aplikasi| apk| file)|file ?\.?apk|\.apk\b)/i},
+  {sev:'high',t:'Meminta data rahasia',d:'Bank, dompet digital, dan toko resmi tidak pernah meminta OTP, PIN, CVV, atau kata sandi lewat pesan.',
+   re:/((kirim|berikan|beri ?tahu|sebutkan|masukkan|konfirmasi|verifikasi|isi|share)[^.\n]{0,40}(kode ?otp|\botp\b|\bpin\b|\bcvv\b|kata sandi|password|mpin|kode verifikasi)|(kode ?otp|\botp\b|\bpin\b|\bcvv\b)[^.\n]{0,30}(kirim|berikan|sebutkan|konfirmasi))/i},
+  {sev:'medium',t:'Desakan waktu atau ancaman',d:'Penipu menekan agar Anda bertindak cepat sebelum sempat berpikir.',
+   re:/(segera|sekarang juga|dalam (waktu )?\d+ ?(jam|menit|hari)|batas waktu|terakhir hari ini|hari ini terakhir|akan (di)?(blokir|ditutup|dinonaktifkan|dibekukan|dihapus)|(di)?blokir permanen|jika tidak[, ]+(maka|akan))/i},
+  {sev:'medium',t:'Hadiah, undian, atau bonus',d:'Hadiah yang tidak Anda ikuti tidak pernah nyata. Biasanya berujung permintaan biaya atau data.',
+   re:/(selamat[, ]+anda (telah )?(menang|terpilih|mendapat)|anda (telah )?(menang|terpilih)|\bhadiah\b|\bundian\b|klaim (hadiah|bonus|saldo)|bonus (saldo|member)|saldo gratis|cashback (besar|hingga))/i},
+  {sev:'medium',t:'Mengaku pihak resmi',d:'Pelaku sering mengaku dari bank, kepolisian, OJK, BPJS, atau kurir agar dipercaya.',
+   re:/(pihak (bank|kepolisian|polisi|ojk|bpjs)|petugas (bank|pajak|kepolisian)|customer service|\bcs (bank|resmi)|layanan pelanggan|admin (resmi|bank)|kepolisian|kejaksaan|\bojk\b|bank indonesia|ditjen pajak)/i},
+  {sev:'high',t:'Isu perubahan tarif transfer bank',d:'Pesan "tarif transfer naik jadi Rp150.000" dan sejenisnya adalah penipuan terkenal yang membawa APK pencuri data.',
+   re:/((perubahan|kenaikan|penyesuaian) tarif|tarif (transfer|admin)[^.\n]{0,40}(rp ?150|150\.?000|bi-?fast)|bi-?fast[^.\n]{0,60}(rp|tarif)|biaya admin[^.\n]{0,30}(naik|berubah))/i},
+  {sev:'medium',t:'Paket atau resi palsu',d:'Pesan paket tertahan atau alamat tidak lengkap sering mengarah ke halaman palsu atau APK.',
+   re:/(paket (anda )?(tertahan|gagal dikirim|salah alamat|belum (diterima|terkirim))|alamat tidak lengkap|cek resi|lacak paket|biaya (pengiriman|kirim|admin|bea))/i},
+  {sev:'medium',t:'Kerja online, investasi, atau judi',d:'Tawaran gaji harian, komisi per tugas, atau untung pasti adalah ciri penipuan.',
+   re:/(kerja (online|sampingan|dari rumah)|gaji (harian|per hari|mingguan)|komisi (per tugas|besar)|tugas (like|subscribe|rating)|profit (harian|pasti)|investasi (pasti|aman|cepat)|\bdeposit\b|member vip|modal kecil|untung (besar|pasti)|trading (auto|robot)|\bslot\b|gacor|\bjudi\b)/i},
+  {sev:'medium',t:'Meminta transfer atau pulsa',d:'Permintaan transfer atau pulsa dari nomor yang baru dihubungi perlu diverifikasi lewat telepon langsung.',
+   re:/(transfer (ke|dulu)|minta (pulsa|transfer)|tolong (transfer|isi|kirim)|beli(kan)? pulsa|isi saldo|rekening (baru|berikut)|\bnorek\b|no\.? ?rek|(biaya|dana) (admin|pencairan|aktivasi))/i},
+  {sev:'medium',t:'Pinjol atau ancaman penyebaran data',d:'Ancaman menyebarkan data atau foto, atau tagihan yang tidak Anda kenal, adalah pola pinjol ilegal.',
+   re:/(data (anda|kamu) (akan )?(disebar|disebarkan)|sebar(kan)? (data|foto)|penagih|debt ?collector|tagihan (anda )?(jatuh tempo|menunggak)|pinjaman (cepat|online|tanpa jaminan)|pencairan (dana|pinjaman))/i},
+  {sev:'medium',t:'Mengaku keluarga dengan nomor baru',d:'Pola "mama minta pulsa" dan "ini nomor baru saya". Hubungi anggota keluarga lewat nomor lama untuk memastikan.',
+   re:/(ini nomor baru|nomor (saya|ku) (yang )?(lama )?(hilang|ganti)|simpan nomor (ini|baru)|(mama|papa|ibu|bapak|anak)[^.\n]{0,40}(minta|butuh|tolong)[^.\n]{0,30}(pulsa|transfer|uang))/i}
+];
+const SCAM_NEG=/\b(jangan|tidak (akan |pernah |boleh )|dilarang|waspada|awas|hati-hati|never|don'?t)\b/i;
+const URL_TLD='com|net|org|info|biz|id|co|me|ly|gl|is|cc|io|app|dev|xyz|top|click|link|site|online|shop|store|live|vip|icu|cyou|sbs|cfd|work|loan|buzz|rest|tk|ml|ga|cf|gq|zip|mov|pw|ws|to';
+function extractURLs(text){
+  const out=[],seen=new Set();
+  const re=new RegExp('(?:https?:\\/\\/|www\\.)[^\\s<>"\')\\]]+|\\b(?:[a-z0-9-]+\\.)+(?:'+URL_TLD+')\\b(?:[\\/:?#][^\\s<>"\')\\]]*)?','gi');
+  let m;
+  while((m=re.exec(text))&&out.length<10){
+    const prev=text[m.index-1];
+    if(prev==='@')continue;
+    const u=m[0].replace(/[.,;!?]+$/,'');
+    if(!seen.has(u.toLowerCase())){seen.add(u.toLowerCase());out.push(u);}
+  }
+  return out;
+}
+function analyzeChat(text){
+  const f=[];
+  for(const s of SCAM){
+    const g=new RegExp(s.re.source,s.re.flags.replace('g','')+'g');
+    let ok=false;
+    for(const m of text.matchAll(g)){
+      let a=Math.max(0,m.index-80);const seg=text.slice(a,m.index),cut=Math.max(seg.lastIndexOf('.'),seg.lastIndexOf('!'),seg.lastIndexOf('?'),seg.lastIndexOf('\n'));
+      if(!SCAM_NEG.test(seg.slice(cut+1))){ok=true;break;}
+    }
+    if(ok)f.push({sev:s.sev,t:s.t,d:s.d});
+  }
+  const urls=extractURLs(text);
+  const links=[];
+  for(const u of urls.slice(0,6)){
+    const r=analyzeURL(u);
+    if(!r||r.error)continue;
+    links.push(r);
+    const top=r.f.slice().sort((a,b)=>SEV[b.sev].p-SEV[a.sev].p).slice(0,2).map(x=>x.t).join('; ');
+    let host='';try{host=new URL(r.url).hostname;}catch(e){}
+    f.push({sev:r.verdict==='bad'?'high':r.verdict==='warn'?'medium':'info',t:'Tautan: '+host,d:(top?top+'. ':'Tidak ada tanda mencurigakan dari struktur alamat. ')+r.url});
+  }
+  if(!f.length)return null;
+  const hasScam=f.some(x=>!/^Tautan: /.test(x.t));
+  if(hasScam&&links.length)f.push({sev:'medium',t:'Pesan membawa tautan dan pola penipuan sekaligus',d:'Kombinasi pesan menekan dan tautan adalah bentuk paling umum penipuan lewat chat. Jangan buka tautan sebelum memastikan pengirimnya lewat jalur lain.'});
+  const score=f.reduce((a,x)=>a+SEV[x.sev].p,0);
+  return{title:'Pesan yang ditempel',meta:f.filter(x=>!/^Tautan: /.test(x.t)).length+' pola penipuan, '+links.length+' tautan',f,verdict:score>=50?'bad':score>=15?'warn':'ok'};
+}
+
 function analyzeURL(raw){
   const f=[];const add=(sev,t,d)=>f.push({sev,t,d});
   let s=raw.trim();
@@ -623,17 +1121,18 @@ function analyzeURL(raw){
   if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host.startsWith('['))add('medium','Memakai alamat IP, bukan nama domain','Layanan resmi hampir selalu memakai nama domain.');
   if(host.includes('xn--'))add('medium','Domain punycode','Karakter non-Latin bisa dipakai untuk meniru domain lain yang tampak serupa.');
   if(u.username||u.password)add('medium','Ada nama pengguna di dalam alamat','Format user@situs sering dipakai agar alamat palsu tampak seperti situs asli.');
-  const brands=['paypal','google','bca','bri','mandiri','bni','dana','ovo','gopay','shopee','tokopedia','facebook','instagram','whatsapp','microsoft','apple','netflix','tiktok','lazada','binance','telkomsel'];
-  const hit=brands.find(b=>host.includes(b)&&regLabel!==b);
-  if(hit)add('medium','Domain meniru merek "'+hit+'"','Nama merek muncul di alamat, tetapi domain induknya adalah '+reg.join('.')+'.');
+  brandCheck(host,add);
   if(/login|verify|verifikasi|secure|update|account|akun|wallet|signin|confirm|konfirmasi|bonus|gratis|hadiah|slot|gacor|judi/.test(host))add('medium','Kata pancingan di nama domain','Domain memuat kata seperti login, verifikasi, bonus, atau slot.');
   else if(/login|verify|verifikasi|signin|password|otp|konfirmasi|akun|account/.test(u.pathname.toLowerCase()))add('low','Kata sensitif di jalur alamat','Halaman meminta login atau verifikasi. Pastikan domainnya benar.');
   if(labels.length>4)add('low','Terlalu banyak subdomain','Ada '+labels.length+' bagian pada nama host. Penipu menumpuk subdomain agar merek asli tampak di depan.');
   if((host.match(/-/g)||[]).length>3)add('low','Banyak tanda hubung di domain','Pola umum domain sekali pakai.');
-  if(['bit.ly','tinyurl.com','t.co','goo.gl','is.gd','cutt.ly','rebrand.ly','s.id','shorturl.at','ow.ly','tiny.cc'].includes(host))add('low','Tautan pendek','Tujuan akhirnya tersembunyi. Buka lewat pratinjau layanan pemendeknya.');
-  if(/\.(zip|mov|xyz|top|tk|ml|ga|cf|gq|click|work|loan|icu|buzz|rest|cyou)$/.test(host))add('low','Akhiran domain yang sering disalahgunakan','Akhiran .'+labels[labels.length-1]+' murah dan banyak dipakai untuk situs penipuan.');
-  const fx=u.pathname.match(/\.(exe|apk|scr|bat|msi|jar|vbs|ps1|iso|zip|rar)$/i);
-  if(fx)add(/zip|rar|iso/i.test(fx[1])?'low':'medium','Alamat langsung menuju file .'+fx[1].toLowerCase(),'Mengunduh file dari tautan seperti ini berisiko jika sumbernya tidak Anda kenal.');
+  if(SHORTENERS.has(host)||SHORTENERS.has(reg.join('.')))add('medium','Tautan pendek: tujuan akhir tersembunyi','Alamat sebenarnya tidak terlihat. Tempel tautan ini di VirusTotal atau buka lewat pratinjau layanan pemendeknya sebelum mengkliknya, terutama bila datang lewat chat.');
+  if(ABUSED_TLD.test(host))add('low','Akhiran domain yang sering disalahgunakan','Akhiran .'+labels[labels.length-1]+' murah dan banyak dipakai untuk situs penipuan.');
+  if(FREEHOST.test(host)&&!/^(www\.)?github\.io$/.test(host))add('low','Dihosting di layanan gratis','Halaman palsu sering dipasang di layanan hosting gratis atau terowongan seperti ngrok dan workers.dev.');
+  const fx=(u.pathname+u.search).match(/\.(exe|apk|scr|bat|msi|jar|vbs|ps1|iso|zip|rar|xapk|apks)(?=$|[?&#])/i);
+  if(fx){const e=fx[1].toLowerCase();
+    if(/apk/.test(e))add('high','Tautan mengunduh aplikasi Android (.'+e+')','APK dari tautan chat adalah cara utama malware perbankan menyebar. Pasang aplikasi hanya dari Google Play atau situs resmi yang Anda ketik sendiri.');
+    else add(/zip|rar|iso/.test(e)?'low':'medium','Alamat langsung menuju file .'+e,'Mengunduh file dari tautan seperti ini berisiko jika sumbernya tidak Anda kenal.');}
   if(u.port&&!['80','443'].includes(u.port))add('low','Port tidak lazim ('+u.port+')','Situs biasa memakai port standar.');
   if((u.href.match(/%[0-9a-f]{2}/gi)||[]).length>5)add('low','Banyak karakter ter-encode','Dipakai untuk menyamarkan isi alamat.');
   if(u.href.length>120)add('low','Alamat sangat panjang','Panjang '+u.href.length+' karakter.');
@@ -654,11 +1153,11 @@ function cardHTML(r){
   let extra='';
   if(r.h256){
     extra='<div class="hashes">'
-     +'<div><em>SHA-256</em><code>'+r.h256+'</code><button class="mini" data-copy="'+r.h256+'" type="button">Salin</button><a class="mini" target="_blank" rel="noopener" href="https://www.virustotal.com/gui/search?query='+r.h256+'">Buka laporan VirusTotal</a><a class="mini" target="_blank" rel="noopener" data-anycopy="'+r.h256+'" href="'+ANYSEARCH+'#cari='+r.h256+'">Cari di ANY.RUN</a></div>'
+     +'<div><em>SHA-256</em><code>'+r.h256+'</code><button class="mini" data-copy="'+r.h256+'" type="button">Salin</button><a class="mini" target="_blank" rel="noopener" href="https://www.virustotal.com/gui/search?query='+r.h256+'">Buka laporan VirusTotal</a><a class="mini" target="_blank" rel="noopener" data-anycopy="'+r.h256+'" href="'+ANYSEARCH+'#cari='+r.h256+'">Cari di ANY.RUN</a><a class="mini" target="_blank" rel="noopener" href="https://bazaar.abuse.ch/sample/'+r.h256+'/">Cari di MalwareBazaar</a></div>'
      +'<div><em>SHA-1</em><code>'+r.h1+'</code><button class="mini" data-copy="'+r.h1+'" type="button">Salin</button></div></div>';
   }
   if(r.vt){
-    extra='<div class="ext"><a target="_blank" rel="noopener" href="'+r.vt+'">Buka laporan VirusTotal</a>'+(r.any?'<a target="_blank" rel="noopener" data-anycopy="'+esc(r.title)+'" href="'+r.any+'">Cari di ANY.RUN</a>':'')+'<button class="mini" data-copy="'+esc(r.title)+'" type="button">Salin hash</button></div>';
+    extra='<div class="ext"><a target="_blank" rel="noopener" href="'+r.vt+'">Buka laporan VirusTotal</a>'+(r.any?'<a target="_blank" rel="noopener" data-anycopy="'+esc(r.title)+'" href="'+r.any+'">Cari di ANY.RUN</a>':'')+(r.baz?'<a target="_blank" rel="noopener" href="'+r.baz+'">Cari di MalwareBazaar</a>':'')+'<button class="mini" data-copy="'+esc(r.title)+'" type="button">Salin hash</button></div>';
   }
   if(r.any||(r.h256&&extra.includes('data-anycopy')))extra+='<div class="hint">Tombol ANY.RUN menyalin hash lalu membuka halaman pencarian resmi ANY.RUN (Public Submissions). Di sana tempel hash dengan Ctrl+V di kotak pencarian, atau pasang skrip pengisi opsional agar kotaknya terisi sendiri.</div>';
   if(r.url){
@@ -687,6 +1186,9 @@ async function scanMany(files){
     el.className='card '+r.verdict;
     el.innerHTML=cardHTML(r);
     bump(r.verdict);
+    if(/^image\//.test(file.type)||/\.(png|jpe?g|gif|webp|bmp)$/i.test(file.name)){
+      try{const qt=await qrFromFile(file);if(qt){showQR(qt,'gambar '+file.name);el.insertAdjacentHTML('beforeend','<div class="hint">QR code terdeteksi di gambar ini. Hasilnya ada di bagian QR code di atas.</div>');}}catch(e){}
+    }
   }
 }
 
@@ -714,7 +1216,7 @@ function analyzeHash(h){
   if(KNOWN[h]&&!de)f.push({sev:'critical',t:'Hash file uji EICAR',d:'Ini hash file uji standar antivirus. Tidak berbahaya, tetapi semua antivirus akan menandainya.'});
   if(h.length===64&&blocklist.has(h))f.push({sev:'critical',t:'Cocok dengan daftar hash terlarang Anda',d:'Hash ini ada di daftar yang Anda simpan.'});
   if(!f.length)f.push({sev:'info',t:'Tidak ada di daftar lokal',d:'Pemindai ini tidak punya database reputasi online. Buka laporan VirusTotal untuk melihat hasil puluhan mesin antivirus.'});
-  return{title:h,meta:'Hash '+algo,f,verdict:f.some(x=>x.sev==='critical'||x.sev==='high')?'bad':f.some(x=>x.sev==='medium')?'warn':'unk',vt:'https://www.virustotal.com/gui/search?query='+h,any:ANYSEARCH+'#cari='+h};
+  return{title:h,meta:'Hash '+algo,f,verdict:f.some(x=>x.sev==='critical'||x.sev==='high')?'bad':f.some(x=>x.sev==='medium')?'warn':'unk',vt:'https://www.virustotal.com/gui/search?query='+h,any:ANYSEARCH+'#cari='+h,baz:h.length===64?'https://bazaar.abuse.ch/sample/'+h+'/':''};
 }
 
 /* ---------- CVE (JavaScript murni, tanpa server sendiri) ---------- */
@@ -788,16 +1290,167 @@ function kwCard(v){
    +'<p class="hint" style="margin:0">Pemindai ini tidak punya database kata kunci sendiri. Pencarian dilakukan di situs VirusTotal pada tab baru.</p>'
    +'<div class="ext"><a href="https://www.virustotal.com/gui/search?query='+q+'" target="_blank" rel="noopener noreferrer">Cari di VirusTotal</a></div></article>';
 }
+/* ---------- QR code: dari gambar atau kamera, lalu diperiksa seperti tautan atau pesan ---------- */
+const cardsHTML=a=>a.map(c=>'<article class="card '+c.verdict+'" style="margin-top:10px">'+cardHTML(c)+'</article>').join('');
+let jsqrP=null;
+function loadJsQR(){
+  if(window.jsQR)return Promise.resolve(true);
+  if(!jsqrP)jsqrP=new Promise(res=>{const s=document.createElement('script');s.src='jsqr.min.js';s.onload=()=>res(!!window.jsQR);s.onerror=()=>res(false);document.head.appendChild(s);});
+  return jsqrP;
+}
+function qrCanvas(src,w,h,max){
+  const sc=Math.min(1,max/Math.max(w,h)),cw=Math.max(1,Math.round(w*sc)),ch=Math.max(1,Math.round(h*sc));
+  const c=document.createElement('canvas');c.width=cw;c.height=ch;
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(src,0,0,cw,ch);
+  return g.getImageData(0,0,cw,ch);
+}
+async function qrDecode(src,w,h,opts){
+  opts=opts||{};
+  try{
+    if(typeof BarcodeDetector!=='undefined'){
+      const r=await new BarcodeDetector({formats:['qr_code']}).detect(src);
+      if(r&&r.length&&r[0].rawValue)return r[0].rawValue;
+    }
+  }catch(e){}
+  if(!(await loadJsQR()))return null;
+  for(const max of (opts.sizes||[1600,900,450])){
+    let id;try{id=qrCanvas(src,w,h,max);}catch(e){continue;}
+    const r=window.jsQR(id.data,id.width,id.height,{inversionAttempts:opts.fast?'dontInvert':'attemptBoth'});
+    if(r&&r.data)return r.data;
+  }
+  return null;
+}
+function loadImg(file){
+  return new Promise((res,rej)=>{
+    const u=URL.createObjectURL(file),i=new Image();
+    i.onload=()=>{URL.revokeObjectURL(u);res(i);};
+    i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('gambar tidak terbaca'));};
+    i.src=u;
+  });
+}
+async function qrFromFile(file){
+  let src,w,h;
+  try{if(typeof createImageBitmap==='function'){src=await createImageBitmap(file);w=src.width;h=src.height;}}catch(e){src=null;}
+  if(!src){src=await loadImg(file);w=src.naturalWidth;h=src.naturalHeight;}
+  if(!w||!h||w*h>120e6)return null;
+  return qrDecode(src,w,h);
+}
+
+/* ---- QRIS (pembayaran Indonesia) ---- */
+function crc16(s){let c=0xFFFF;for(let i=0;i<s.length;i++){c^=s.charCodeAt(i)<<8;for(let k=0;k<8;k++)c=(c&0x8000)?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF;}return c.toString(16).toUpperCase().padStart(4,'0');}
+function emvParse(s){
+  const o={};let i=0;
+  while(i+4<=s.length){
+    const t=s.substr(i,2),l=parseInt(s.substr(i+2,2),10);
+    if(!/^\d\d$/.test(t)||!(l>=0)||i+4+l>s.length)return null;
+    o[t]=s.substr(i+4,l);i+=4+l;
+  }
+  return i===s.length?o:null;
+}
+function analyzeQRIS(text){
+  const f=[],add=(sev,t,d)=>f.push({sev,t,d});
+  const t=emvParse(text);
+  if(!t){add('high','Isi QRIS rusak','Strukturnya tidak sesuai standar pembayaran. QR ini mungkin diubah atau rusak. Jangan dipakai membayar.');return{title:'QR pembayaran (QRIS)',meta:'Struktur tidak valid',f,verdict:'bad'};}
+  const okCrc=text.slice(-8,-4)==='6304'&&crc16(text.slice(0,-4))===text.slice(-4).toUpperCase();
+  if(!okCrc)add('high','Checksum QRIS tidak cocok','Isi QR berubah setelah dibuat atau rusak. Stiker QR palsu yang ditempel di atas QR asli sering seperti ini. Jangan dipakai membayar.');
+  const name=t['59']||'',city=t['60']||'',amt=t['54']||'',stat=t['01'];
+  let gui='';
+  for(let k=26;k<=51;k++){const sub=t[String(k)]&&emvParse(t[String(k)]);if(sub&&sub['00']){gui=sub['00'];break;}}
+  if(t['58']&&t['58']!=='ID')add('low','Negara penjual bukan Indonesia ('+t['58']+')','QRIS seharusnya bernegara ID. Periksa lagi sumber QR ini.');
+  add('info','Detail pembayaran','Penjual: '+(name||'(tidak tertulis)')+(city?', '+city:'')+'. Nominal: '+(amt?'Rp'+Number(amt).toLocaleString('id-ID'):'diisi saat membayar')+'. '+(stat==='11'?'QR statis (dipakai berulang). ':stat==='12'?'QR dinamis (sekali pakai). ':'')+(gui?'Penerbit: '+gui+'.':''));
+  add('info','Cocokkan nama penjual','Pastikan nama di atas sama dengan toko di depan Anda sebelum membayar. Penipu menempelkan stiker QR milik rekening mereka di atas QR asli.');
+  const verdict=!okCrc?'bad':'ok';
+  return{title:'QR pembayaran (QRIS)',meta:name||'QRIS',f,verdict};
+}
+
+/* ---- analisis isi QR ---- */
+function qrAnalyze(text){
+  const t=text.trim(),out=[];
+  if(/^000201/.test(t)){out.push(analyzeQRIS(t));return out;}
+  const scheme=(t.match(/^([a-z][a-z0-9+.-]{1,20}):/i)||[])[1];
+  const sc=scheme?scheme.toLowerCase():'';
+  const one=(sev,title,meta,t1,d1)=>({title,meta,f:[{sev,t:t1,d:d1}],verdict:sev==='high'?'bad':sev==='medium'?'warn':'unk'});
+  if(/^https?:\/\//i.test(t)||(!sc&&!/\s/.test(t)&&/^[^\s\/]+\.[a-z]{2,}([\/:?#]|$)/i.test(t))){
+    const r=analyzeURL(t);
+    if(r&&!r.error){r.title='QR berisi tautan: '+(r.title||t);out.push(r);return out;}
+  }
+  if(sc==='sms'||sc==='smsto'||sc==='mms')out.push(one('medium','QR mengirim SMS','Skema '+sc,'QR ini menyiapkan SMS','Memindainya membuka aplikasi SMS dengan nomor dan isi pesan yang sudah terisi. SMS ke nomor tertentu bisa berbayar atau dipakai untuk berlangganan. Periksa nomor dan isinya sebelum mengirim.'));
+  else if(sc==='tel')out.push(one('medium','QR menelepon nomor','Skema tel','QR ini menyiapkan panggilan telepon','Pastikan nomornya memang yang Anda tuju. Nomor premium atau luar negeri bisa berbiaya besar.'));
+  else if(sc==='market'||sc==='intent'||sc==='android-app')out.push(one('high','QR membuka aplikasi atau toko aplikasi','Skema '+sc,'QR ini memicu aplikasi di HP','Tautan jenis ini dipakai untuk membuka halaman pemasangan atau aplikasi tertentu langsung. Jangan lanjut kalau sumber QR tidak Anda kenal.'));
+  else if(sc==='javascript'||sc==='data'||sc==='file'||sc==='vbscript')out.push(one('high','QR berisi kode, bukan alamat','Skema '+sc,'Isi QR berupa skrip atau data langsung','Alamat jenis ini bisa menjalankan kode di peramban. Jangan buka.'));
+  else if(sc==='wifi'||/^WIFI:/i.test(t)){
+    const ssid=(t.match(/S:((?:\\.|[^;])*)/)||[])[1]||'',type=(t.match(/T:([^;]*)/)||[])[1]||'';
+    out.push({title:'QR jaringan Wi-Fi',meta:ssid||'Wi-Fi',f:[{sev:type&&type!=='nopass'?'info':'medium',t:'Jaringan: '+(ssid||'?'),d:(type==='nopass'||!type?'Jaringan tanpa kata sandi. Hindari memakainya untuk login atau pembayaran.':'Terenkripsi ('+type+').')+' Pastikan nama jaringan sama dengan milik tempat ini.'}],verdict:type==='nopass'||!type?'warn':'unk'});
+  }
+  else if(sc==='otpauth')out.push(one('info','QR kode 2FA (otpauth)','Kode autentikasi dua langkah','Ini kunci rahasia akun','Hanya pindai di aplikasi autentikator Anda sendiri. Siapa pun yang punya QR ini bisa menghasilkan kode login Anda.'));
+  else if(sc==='bitcoin'||sc==='ethereum'||sc==='litecoin'||sc==='monero')out.push(one('medium','QR alamat pembayaran kripto','Skema '+sc,'Transfer kripto tidak bisa dibatalkan','Pastikan alamat tujuan benar dan dari sumber yang Anda percaya.'));
+  else if(/^BEGIN:VCARD/i.test(t))out.push(one('info','QR kartu kontak','vCard','Berisi data kontak','Periksa nomor dan tautan di dalamnya sebelum menyimpan.'));
+  else{
+    const ch=analyzeChat(t);
+    if(ch){ch.title='QR berisi teks';out.push(ch);}
+    else out.push(one('info','QR berisi teks','Teks biasa','Tidak ada indikasi ancaman','Tidak ada pola penipuan atau tautan di teks ini.'));
+  }
+  return out;
+}
+function showQR(text,from){
+  const box=$('#qrout');
+  const raw='<article class="card unk"><div class="chead"><div><div class="cname">Isi QR code'+(from?' ('+esc(from)+')':'')+'</div><div class="cmeta">'+text.length+' karakter</div></div></div>'
+    +'<code style="display:block;overflow-wrap:anywhere;padding:8px 0;font:13px var(--mono)">'+esc(text.slice(0,600))+(text.length>600?'…':'')+'</code>'
+    +'<div class="hint">Isi QR hanya ditampilkan, tidak dibuka otomatis.</div></article>';
+  box.innerHTML=raw+cardsHTML(qrAnalyze(text));
+  try{box.scrollIntoView({block:'nearest'});}catch(e){}
+}
+async function qrPickFile(file){
+  const box=$('#qrout');box.innerHTML='<div class="hint">Membaca QR…</div>';
+  try{
+    const t=await qrFromFile(file);
+    if(t)showQR(t,'gambar');
+    else box.innerHTML='<div class="hint">Tidak ada QR code yang terbaca di gambar ini. Coba gambar yang lebih jelas, pastikan seluruh QR terlihat, atau pakai kamera.</div>';
+  }catch(e){box.innerHTML='<div class="hint">Gambar tidak bisa dibaca.</div>';}
+}
+let camStream=null,camTimer=0;
+function qrCamStop(){
+  clearTimeout(camTimer);camTimer=0;
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+  const v=$('#qr-video');if(v){try{v.pause();}catch(e){}v.srcObject=null;}
+  $('#qr-cam-box').hidden=true;
+}
+async function qrCamStart(){
+  const msg=$('#qr-cam-msg'),box=$('#qr-cam-box'),v=$('#qr-video');
+  if(camStream)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){box.hidden=false;msg.textContent='Kamera tidak tersedia. Halaman harus dibuka lewat HTTPS dan browser harus mendukung kamera.';return;}
+  box.hidden=false;msg.textContent='Meminta izin kamera…';
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});}
+  catch(e){msg.textContent='Kamera ditolak atau tidak ditemukan. Izinkan kamera di pengaturan situs, atau pakai gambar.';return;}
+  v.srcObject=camStream;
+  try{await v.play();}catch(e){}
+  msg.textContent='Arahkan kamera ke QR code. Isinya tidak dibuka otomatis.';
+  let busy=false;
+  const tick=async()=>{
+    if(!camStream)return;
+    if(!busy&&v.readyState>=2&&v.videoWidth){
+      busy=true;
+      try{const t=await qrDecode(v,v.videoWidth,v.videoHeight,{sizes:[800],fast:true});if(t){qrCamStop();showQR(t,'kamera');return;}}catch(e){}
+      busy=false;
+    }
+    camTimer=setTimeout(tick,180);
+  };
+  tick();
+}
 let qTok=0;
 async function quick(raw){
-  const tok=++qTok,box=$('#quick'),v=raw.trim();let extra='';
+  const tok=++qTok,box=$('#quick'),v=raw.trim();let extra='',chat=null;
   if(!v){box.innerHTML='';return;}
   await dbReady;
   let r;
   try{
     if(CVE_RE.test(v)){lookupCVE(v,box,tok);return;}
-    if(/^([a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(v))r=analyzeHash(v.toLowerCase());
+    if(/^([a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(v)){r=analyzeHash(v.toLowerCase());}
     else if(!/\s/.test(v)&&(/^[a-z][a-z0-9+.-]*:\/\//i.test(v)||/^[^\s\/]+\.[a-z]{2,}([\/:?#]|$)/i.test(v)))r=analyzeURL(v);
+    else if(/\s/.test(v)&&(chat=analyzeChat(v))&&(v.length<8||true)){
+      r=chat;
+      if(v.length>=8){const sc=await scanFile(new File([v],'teks-tempelan.txt'));sc.title='Isi sebagai skrip';if(sc.verdict!=='ok')extra='<article class="card '+sc.verdict+'" style="margin-top:10px">'+cardHTML(sc)+'</article>';}
+    }
     else if(v.length>=8){r=await scanFile(new File([v],'teks-tempelan.txt'));r.title='Teks yang ditempel';if(!/[\r\n]/.test(v)&&v.length<=60)extra=kwCard(v);}
     else{box.innerHTML=kwCard(v);return;}
   }catch(e){r={error:'Gagal memeriksa isi yang ditempel.'};}
@@ -805,6 +1458,10 @@ async function quick(raw){
   if(!r||r.error){box.innerHTML='<div class="card warn"><b>'+esc((r&&r.error)||'Tidak ada hasil.')+'</b></div>';return;}
   box.innerHTML='<article class="card '+r.verdict+'">'+cardHTML(r)+'</article>'+extra;
 }
+$('#qr-pick').addEventListener('click',()=>$('#qr-file').click());
+$('#qr-file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)qrPickFile(f);});
+$('#qr-cam').addEventListener('click',qrCamStart);
+$('#qr-stop').addEventListener('click',qrCamStop);
 let qTimer;
 $('#quick-in').addEventListener('input',e=>{clearTimeout(qTimer);const v=e.target.value.slice(0,300000);qTimer=setTimeout(()=>quick(v),350);});
 document.addEventListener('paste',e=>{
