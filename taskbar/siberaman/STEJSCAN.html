@@ -36,7 +36,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
 </style>
 <main class="wrap">
   <header class="top">
-    <svg class="logo" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 4 7 10v12c0 11 7 18 17 22 10-4 17-11 17-22V10L24 4Z" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="m16 24 6 6 11-12" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg class="logo" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 4 7 10v12c0 11 7 18 17 22 10-4 17-11 17-22V10L24 4Z" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><picture><source srcset="./images/favicon-128.png 380w, ./images/favicon-128.png 1080w" sizes="100vw" type="image/png"><img src="./images/favicon-128.png" loading="lazy" alt="Stej-Logo" class="par con" style="pointer-events: none; display: block; margin: 0 auto; width: clamp(120px, 40vw, 280px); height: auto;"></picture></svg>
     <div><h1>Perisai Scan</h1><p>Pemindai file, URL, dan hash yang berjalan di browser Anda. Isi file tidak diunggah ke mana pun.</p></div>
   </header>
 
@@ -72,7 +72,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
         .ext a{color:var(--accent)}
       </style>
       <label for="quick-in">Deteksi langsung</label>
-      <textarea id="quick-in" spellcheck="false" autocomplete="off" placeholder="Tempel URL, domain, hash file (MD5, SHA-1, SHA-256), ID CVE (contoh CVE-2021-44228), atau isi skrip. Hasil muncul otomatis."></textarea>
+      <textarea id="quick-in" spellcheck="false" autocomplete="off" placeholder="Tempel URL, domain, hash file (MD5, SHA-1, SHA-256), ID CVE (contoh CVE-2021-44228), kata kunci (contoh trojan), atau isi skrip. Hasil muncul otomatis."></textarea>
       <div class="hint">Atau tekan Ctrl+V di mana saja pada halaman ini untuk menempel file dari klipboard.</div>
       <div id="quick" aria-live="polite"></div>
     </div>
@@ -571,9 +571,17 @@ async function lookupCVE(id,box,tok){
   if(info){const sv=info.score!=null?sevOf(info.score):'';set(info,'',sv==='critical'||sv==='high'?'bad':sv==='medium'?'warn':'unk');}
   else set(null,nf?'ID ini tidak ditemukan di NVD atau CVE.org. Periksa penulisannya, atau CVE mungkin masih dicadangkan.':'Ringkasan tidak bisa diambil (jaringan, atau browser memblokir). Gunakan tautan resmi di bawah.');
 }
+
+/* ---------- kata kunci (mis. trojan, nama keluarga malware) ---------- */
+function kwCard(v){
+  const q=encodeURIComponent(v.slice(0,100));
+  return '<article class="card unk" style="margin-top:10px"><div class="chead"><span><b>Cari kata kunci: '+esc(v.slice(0,100))+'</b></span></div>'
+   +'<p class="hint" style="margin:0">Pemindai ini tidak punya database kata kunci sendiri. Pencarian dilakukan di situs VirusTotal pada tab baru.</p>'
+   +'<div class="ext"><a href="https://www.virustotal.com/gui/search?query='+q+'" target="_blank" rel="noopener noreferrer">Cari di VirusTotal</a></div></article>';
+}
 let qTok=0;
 async function quick(raw){
-  const tok=++qTok,box=$('#quick'),v=raw.trim();
+  const tok=++qTok,box=$('#quick'),v=raw.trim();let extra='';
   if(!v){box.innerHTML='';return;}
   await dbReady;
   let r;
@@ -581,12 +589,12 @@ async function quick(raw){
     if(CVE_RE.test(v)){lookupCVE(v,box,tok);return;}
     if(/^([a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64})$/i.test(v))r=analyzeHash(v.toLowerCase());
     else if(!/\s/.test(v)&&(/^[a-z][a-z0-9+.-]*:\/\//i.test(v)||/^[^\s\/]+\.[a-z]{2,}([\/:?#]|$)/i.test(v)))r=analyzeURL(v);
-    else if(v.length>=8){r=await scanFile(new File([v],'teks-tempelan.txt'));r.title='Teks yang ditempel';}
-    else{box.innerHTML='<p class="hint" style="margin:0">Tempel URL, domain, hash, atau isi skrip yang lebih panjang.</p>';return;}
+    else if(v.length>=8){r=await scanFile(new File([v],'teks-tempelan.txt'));r.title='Teks yang ditempel';if(!/[\r\n]/.test(v)&&v.length<=60)extra=kwCard(v);}
+    else{box.innerHTML=kwCard(v);return;}
   }catch(e){r={error:'Gagal memeriksa isi yang ditempel.'};}
   if(tok!==qTok)return;
   if(!r||r.error){box.innerHTML='<div class="card warn"><b>'+esc((r&&r.error)||'Tidak ada hasil.')+'</b></div>';return;}
-  box.innerHTML='<article class="card '+r.verdict+'">'+cardHTML(r)+'</article>';
+  box.innerHTML='<article class="card '+r.verdict+'">'+cardHTML(r)+'</article>'+extra;
 }
 let qTimer;
 $('#quick-in').addEventListener('input',e=>{clearTimeout(qTimer);const v=e.target.value.slice(0,300000);qTimer=setTimeout(()=>quick(v),350);});
