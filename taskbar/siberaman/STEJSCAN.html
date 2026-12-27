@@ -36,7 +36,7 @@ h1,h2,h3{text-wrap:balance;margin:0}
 </style>
 <main class="wrap">
   <header class="top">
-    <svg class="logo" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 4 7 10v12c0 11 7 18 17 22 10-4 17-11 17-22V10L24 4Z" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><picture><source srcset="https://stejproject.github.io/images/favicon-128.png 380w, https://stejproject.github.io/images/favicon-128.png 1080w" sizes="100vw" type="image/png"><img src="https://stejproject.github.io/images/favicon-128.png" loading="lazy" alt="Stej-Logo" class="par con" style="pointer-events: none; display: block; margin: 0 auto; width: clamp(120px, 40vw, 280px); height: auto;"></picture></svg>
+    <svg class="logo" viewBox="0 0 48 48" fill="none" role="img" aria-label="Logo Stej"><path d="M24 4 7 10v12c0 11 7 18 17 22 10-4 17-11 17-22V10L24 4Z" fill="currentColor" opacity=".14" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><image href="https://stejproject.github.io/images/favicon-128.png" x="12" y="12" width="24" height="24" preserveAspectRatio="xMidYMid meet"/></svg>
     <div><h1>Perisai Scan</h1><p>Pemindai file, URL, dan hash yang berjalan di browser Anda. Isi file tidak diunggah ke mana pun.</p></div>
   </header>
 
@@ -296,7 +296,221 @@ const RULES=[
  {id:'pdflaunch',g:'pdf',sev:'high',t:'PDF meluncurkan program',d:'Ada entri /Launch yang dapat memanggil program di komputer.',re:/\/launch\b/i},
  {id:'pdfemb',g:'pdf',sev:'low',t:'PDF membawa file tertanam',d:'Ada lampiran di dalam PDF.',re:/\/embeddedfile/i},
 ];
-const PE_APIS=['VirtualAllocEx','WriteProcessMemory','CreateRemoteThread','SetWindowsHookEx','GetAsyncKeyState','IsDebuggerPresent','URLDownloadToFile','AdjustTokenPrivileges'];
+
+/* ---------- analisis statis program Windows (PE) yang dikompilasi atau diacak ---------- */
+/* Hanya membaca struktur dan string. Tidak menjalankan dan tidak membongkar (unpack) apa pun. */
+const PE_PACKERS=[
+  [/^UPX[0-9!]|^\.UPX/i,'UPX'],[/^\.?aspack|^\.adata$/i,'ASPack'],[/^\.?mpress[12]$/i,'MPRESS'],
+  [/^\.?themida$|^\.winlice$/i,'Themida'],[/^\.vmp[0-9]$/i,'VMProtect'],[/^\.enigma[12]$/i,'Enigma Protector'],
+  [/^\.petite$/i,'Petite'],[/^\.nsp[0-9]$|^\.?pec[o0-9]/i,'PECompact/NsPack'],[/^\.perplex$|^\.boom$|^\.yp$/i,'Packer tidak umum'],
+  [/^\.packed$|^\.shrink[0-9]$|^\.rmnet$/i,'Packer tidak umum']
+];
+const PE_COMMON_SEC=/^(\.text|\.code|code|text|\.data|data|\.rdata|\.idata|\.edata|\.pdata|\.rsrc|\.reloc|\.bss|\.tls|\.crt|\.didat|\.gfids|\.00cfg|\.xdata|\.cormeta|\.sdata|bss|init|page|\.itext|\.qtmetad|\.symtab|\.crt|\.eh_fram.*|\.debug_.*|\.ctors|\.dtors|\.rodata|\.stab.*|\.gehcont|\.retplne|\.voltbl|\.xdata.*|\.pdata.*)$/i;
+const PE_INJECT=['virtualallocex','writeprocessmemory','createremotethread','createremotethreadex','ntwritevirtualmemory','ntcreatethreadex','setthreadcontext','ntunmapviewofsection','zwunmapviewofsection','queueuserapc','rtlcreateuserthread','ntmapviewofsection','ntqueueapcthread'];
+const PE_ANTIDBG=['isdebuggerpresent','checkremotedebuggerpresent','ntqueryinformationprocess','ntsetinformationthread','outputdebugstring','zwqueryinformationprocess','ntquerysysteminformation'];
+const PE_CRYPT=['cryptencrypt','cryptacquirecontext','bcryptencrypt','cryptgenkey','cryptimportkey','bcryptgeneratesymmetrickey','cryptderivekey'];
+const PE_FILEWALK=['findfirstfile','findnextfile','findfirstfileex'];
+const PE_FILEMOD=['movefileex','movefile','deletefile','setfileattributes','writefile'];
+const PE_DOWNLOAD=['urldownloadtofile','internetopenurl','internetreadfile','winhttpopen','httpsendrequest','urldownloadtocachefile'];
+const PE_EXEC=['winexec','shellexecute','shellexecuteex','createprocess','createprocessasuser'];
+const PE_KEYLOG=['setwindowshookex','getasynckeystate','getkeyboardstate','getkeystate','registerrawinputdevices'];
+const PE_PERSIST=['regsetvalueex','regcreatekeyex','createservice','startservice','changeserviceconfig'];
+
+function peParse(buf){
+  const L=buf.byteLength,dv=new DataView(buf),u=new Uint8Array(buf);
+  const r16=o=>(o>=0&&o+2<=L)?dv.getUint16(o,true):0;
+  const r32=o=>(o>=0&&o+4<=L)?dv.getUint32(o,true):0;
+  if(L<64||r16(0)!==0x5a4d)return null;
+  const pe=r32(0x3c);
+  if(pe<64||pe+24>L||r32(pe)!==0x4550)return null;
+  const machine=r16(pe+4),nsec=Math.min(r16(pe+6),96),ts=r32(pe+8),optSz=r16(pe+20),chars=r16(pe+22);
+  const opt=pe+24,magic=r16(opt),p64=magic===0x20b;
+  if(magic!==0x10b&&!p64)return null;
+  const ep=r32(opt+16),imageBase=p64?(r32(opt+24)+r32(opt+28)*4294967296):r32(opt+28);
+  const nDD=Math.min(r32(opt+(p64?108:92)),16),ddOff=opt+(p64?112:96);
+  const dd=i=>i<nDD?{rva:r32(ddOff+i*8),size:r32(ddOff+i*8+4)}:{rva:0,size:0};
+  const secs=[];let so=opt+optSz;
+  for(let i=0;i<nsec;i++,so+=40){
+    if(so+40>L)break;
+    let nm='';for(let k=0;k<8;k++){const c=u[so+k];if(!c)break;nm+=(c>=32&&c<127)?String.fromCharCode(c):'\ufffd';}
+    secs.push({name:nm,vsize:r32(so+8),va:r32(so+12),rawsize:r32(so+16),rawptr:r32(so+20),ch:r32(so+36)});
+  }
+  const rva2off=rva=>{
+    for(const s of secs){const sz=Math.max(s.vsize,s.rawsize);if(rva>=s.va&&rva<s.va+sz){const o=s.rawptr+(rva-s.va);return(rva-s.va<s.rawsize&&o<L)?o:-1;}}
+    return(rva>0&&rva<(secs[0]?secs[0].va:0)&&rva<L)?rva:-1;
+  };
+  const cstr=(o,max)=>{if(o<0)return'';let s='';for(let i=0;i<max&&o+i<L;i++){const c=u[o+i];if(!c)break;if(c<32||c>126)return'';s+=String.fromCharCode(c);}return s;};
+  return{L,u,dv,r16,r32,pe,machine,ts,chars,p64,magic,ep,imageBase,dd,secs,rva2off,cstr,opt};
+}
+
+function peImports(P){
+  const d=P.dd(1),names=new Set(),dlls=[];let total=0,ord=0;
+  if(!d.rva)return{names,dlls,total,ord};
+  let o=P.rva2off(d.rva);
+  if(o<0)return{names,dlls,total,ord};
+  const step=P.p64?8:4;
+  for(let n=0;n<512;n++,o+=20){
+    if(o+20>P.L)break;
+    const oft=P.r32(o),nameRva=P.r32(o+12),ft=P.r32(o+16);
+    if(!oft&&!nameRva&&!ft)break;
+    const dll=P.cstr(P.rva2off(nameRva),64).toLowerCase();
+    if(dll)dlls.push(dll);
+    let t=P.rva2off(oft||ft);
+    if(t<0)continue;
+    for(let k=0;k<4096&&total<20000;k++,t+=step){
+      if(t+step>P.L)break;
+      const lo=P.r32(t),hi=P.p64?P.r32(t+4):0;
+      if(!lo&&!hi)break;
+      const isOrd=P.p64?(hi&0x80000000):(lo&0x80000000);
+      total++;
+      if(isOrd){ord++;continue;}
+      const ho=P.rva2off(lo);
+      if(ho<0)continue;
+      const nm=P.cstr(ho+2,100);
+      if(!nm)continue;
+      const l=nm.toLowerCase();names.add(l);
+      if(l.length>4&&(l.endsWith('a')||l.endsWith('w')))names.add(l.slice(0,-1));
+    }
+  }
+  return{names,dlls,total,ord};
+}
+
+function utf16Strings(u,max){
+  const out=[];let n=0;
+  for(let par=0;par<2;par++){
+    let cur='';
+    for(let i=par;i+1<u.length&&n<20000;i+=2){
+      const c=u[i];
+      if(u[i+1]===0&&c>=32&&c<127){cur+=String.fromCharCode(c);if(cur.length>=400){out.push(cur);n++;cur='';}}
+      else{if(cur.length>=6){out.push(cur);n++;}cur='';}
+    }
+    if(cur.length>=6)out.push(cur);
+  }
+  return out.join('\n').slice(0,max);
+}
+function asciiStrings(u,max){
+  const out=[];let s=-1,n=0;
+  for(let i=0;i<=u.length&&n<40000;i++){
+    const c=i<u.length?u[i]:0,ok=c>=32&&c<127;
+    if(ok){if(s<0)s=i;}
+    else if(s>=0){if(i-s>=6){out.push(String.fromCharCode.apply(null,u.subarray(s,Math.min(i,s+400))));n++;}s=-1;}
+  }
+  return out.join('\n').slice(0,max);
+}
+
+const PE_STR=[
+  {t:'Webhook Discord tertanam',d:'Alamat webhook Discord sering dipakai pencuri data untuk mengirim hasil curian.',sev:'high',re:/discord(app)?\.com\/api\/webhooks\//i},
+  {t:'Bot Telegram tertanam',d:'Alamat API bot Telegram sering dipakai untuk mengirim data curian.',sev:'medium',re:/api\.telegram\.org\/bot/i},
+  {t:'Menghapus cadangan Windows',d:'Perintah penghapus shadow copy atau pemulihan, ciri khas ransomware.',sev:'high',re:/vssadmin(\.exe)?\s+delete\s+shadows|wmic\s+shadowcopy\s+delete|bcdedit[^\n]{0,60}recoveryenabled\s+no|wbadmin\s+delete/i},
+  {t:'Mematikan atau mengecualikan Windows Defender',d:'Ada perintah yang menonaktifkan pemantauan atau menambah pengecualian Defender.',sev:'high',re:/Set-MpPreference|DisableRealtimeMonitoring|DisableAntiSpyware|Add-MpPreference[^\n]{0,40}Exclusion/i},
+  {t:'Alamat Tor (.onion)',d:'Program berisi alamat layanan Tor, sering untuk komunikasi tersembunyi atau halaman tebusan.',sev:'medium',re:/\b[a-z2-7]{16,56}\.onion\b/i},
+  {t:'Mengunduh dari layanan berbagi file publik',d:'Ada alamat Pastebin raw, transfer.sh, lampiran Discord, atau layanan serupa yang sering menyimpan muatan malware.',sev:'medium',re:/pastebin\.com\/raw|transfer\.sh\/|cdn\.discordapp\.com\/attachments|anonfiles\.|gofile\.io\/d\//i},
+  {t:'Obfuscator .NET dikenali',d:'Penanda alat pengacak kode .NET. Software komersial sah juga memakainya, tetapi malware sangat sering.',sev:'medium',re:/ConfuserEx|Eazfuscator|SmartAssembly|\.NET Reactor|Dotfuscator|Agile\.NET|CryptoObfuscator|DeepSea Obfuscator|Babel Obfuscator/i},
+  {t:'Skrip AutoIt terkompilasi',d:'Penanda skrip AutoIt di dalam program. Alat sah, tetapi sering dipakai untuk membungkus malware.',sev:'low',re:/AU3!EA06|AutoIt v3 script/i},
+  {t:'Menulis ke kunci Run (persistensi)',d:'Merujuk ke kunci registry yang menjalankan program setiap Windows menyala. Installer sah juga memakainya.',sev:'low',re:/Software\\Microsoft\\Windows\\CurrentVersion\\Run\b/i}
+];
+const PE_STR_MULTI=[
+  {t:'Pemeriksaan mesin virtual atau sandbox',d:'Mencari tanda VirtualBox, VMware, QEMU, atau Sandboxie. Malware memakainya untuk berhenti saat dianalisis.',sev:'medium',min:2,res:[/vboxservice|vboxhook|vboxmouse/i,/vmtoolsd|vmwaretray|vmware/i,/qemu|virtio/i,/sbiedll|sandboxie/i,/wine_get_unix_file_name/i,/vbox/i]},
+  {t:'Mencari alat analisis (anti-analisis)',d:'Berisi nama beberapa alat analisis seperti debugger atau pemantau jaringan.',sev:'medium',min:2,res:[/ollydbg/i,/x64dbg|x32dbg/i,/windbg/i,/wireshark/i,/procmon|processhacker|procexp/i,/fiddler/i,/ida pro|idaq/i]},
+  {t:'Mengakses data login browser',d:'Merujuk ke berkas penyimpan kata sandi dan cookie browser. Ciri khas pencuri kata sandi.',sev:'high',min:2,res:[/Login Data/,/\\Local State/i,/logins\.json|key4\.db/i,/cookies\.sqlite|\\Network\\Cookies/i,/User Data\\Default/i,/Web Data/]},
+  {t:'Mengakses dompet kripto',d:'Merujuk ke berkas dompet atau ekstensi dompet kripto. Ciri khas pencuri kripto.',sev:'high',min:2,res:[/wallet\.dat/i,/\\Exodus/i,/\\Electrum/i,/MetaMask|nkbihfbeogaeaoehlefnkodbefgpgknn/i,/\\atomic\\/i,/\\Ethereum\\keystore/i]}
+];
+
+function analyzePE(buf,u,add,txt){
+  const P=peParse(buf);
+  if(!P){add('low','Header PE rusak atau tidak wajar','File mengaku program Windows, tetapi strukturnya tidak bisa dibaca. Bisa file rusak atau sengaja dimanipulasi.');return;}
+  const {secs,L}=P;
+  if(!secs.length){add('low','Header PE terpotong atau tidak punya section','Tabel section tidak terbaca, jadi isi program tidak bisa dianalisis lebih jauh. Bisa file rusak atau sengaja dimanipulasi.');return;}
+  const imp=peImports(P),has=n=>imp.names.has(n),any=a=>a.filter(has);
+  const clr=P.dd(14).rva!==0,sig=P.dd(4),signed=sig.rva>0&&sig.size>0;
+  const isDll=!!(P.chars&0x2000);
+
+  /* --- section: entropi dan ciri packer --- */
+  const secInfo=[];const sig_=[];let packer='';
+  let lastRaw=0;
+  for(const s of secs){
+    const end=s.rawptr+s.rawsize;if(s.rawsize&&end>lastRaw&&end<=L)lastRaw=end;
+    let ent=0;
+    if(s.rawsize>=512&&s.rawptr<L){ent=entropy(u.subarray(s.rawptr,Math.min(L,s.rawptr+Math.min(s.rawsize,524288))));}
+    s.ent=ent;s.exec=!!(s.ch&0x20000000);s.wr=!!(s.ch&0x80000000);
+    secInfo.push(s.name.replace(/\ufffd/g,'?')+' '+(ent?ent.toFixed(1):'-'));
+    if(!packer)for(const [re,nm] of PE_PACKERS)if(re.test(s.name)){packer=nm;break;}
+  }
+  if(packer)sig_.push('nama section khas '+packer);
+  const code=secs.filter(s=>s.exec);
+  const codeEnt=code.reduce((m,s)=>Math.max(m,s.ent),0);
+  if(codeEnt>7.0)sig_.push('kode terkompresi atau terenkripsi (entropi '+codeEnt.toFixed(2)+')');
+  if(secs.some(s=>s.exec&&s.wr))sig_.push('section bisa ditulis sekaligus dijalankan');
+  if(secs.some(s=>s.exec&&s.rawsize===0&&s.vsize>0x1000))sig_.push('section kosong di file tetapi besar di memori (pola unpacking)');
+  const epSec=secs.find(s=>P.ep>=s.va&&P.ep<s.va+Math.max(s.vsize,s.rawsize));
+  if(P.ep&&!epSec)sig_.push('titik masuk di luar semua section');
+  else if(epSec&&secs.length>1&&epSec===secs[secs.length-1]&&!/^\.text$/i.test(epSec.name))sig_.push('titik masuk di section terakhir ('+epSec.name+')');
+  const fewImp=!clr&&L>20480&&(imp.total===0||(imp.total<=12&&(has('getprocaddress')||has('loadlibrary'))));
+  if(fewImp)sig_.push('hampir tanpa impor ('+imp.total+'), API dicari saat berjalan');
+  const odd=secs.filter(s=>s.name.includes('\ufffd')||(!PE_COMMON_SEC.test(s.name)&&!PE_PACKERS.some(p=>p[0].test(s.name))));
+  if(odd.length>=2)sig_.push('nama section tidak lazim ('+odd.slice(0,3).map(s=>s.name.replace(/\ufffd/g,'?')).join(', ')+')');
+  if(sig_.length){
+    const upxOnly=packer==='UPX';
+    const lv=(sig_.length>=4&&!upxOnly)?'high':sig_.length>=2?'medium':'low';
+    add(lv,lv==='high'?'Program dikemas atau diacak berat':lv==='medium'?'Tanda program dikemas atau diacak':'Satu tanda pengemasan',
+      sig_.join('; ')+'. Packer dan protector juga dipakai software sah untuk mengecilkan atau melindungi program, tetapi malware hampir selalu memakainya. Isi aslinya tidak terbaca oleh pemindai ini.'+(upxOnly?' UPX sangat umum di software sah dan bisa dibuka dengan perintah upx -d, lalu pindai lagi hasilnya.':''));
+  }
+
+  /* --- overlay dan program tertanam --- */
+  const sigSize=signed?sig.size:0;
+  const ovl=L-lastRaw-sigSize;
+  if(lastRaw&&ovl>=4096&&ovl>L*0.1){
+    const eo=entropy(u.subarray(lastRaw,Math.min(L,lastRaw+1048576)));
+    if(eo>7.2)add('medium','Data terenkripsi menumpang di ujung file',fmt(ovl)+' di luar semua section dengan entropi '+eo.toFixed(2)+'. Pola umum untuk muatan yang diekstrak saat program berjalan.');
+  }
+  let mzs=0;const mark='This program cannot be run in DOS mode';
+  for(let i=0,j=0;mzs<3;mzs++){j=txt.indexOf(mark,i);if(j<0)break;i=j+10;}
+  if(mzs>=2)add('medium','Ada program Windows lain tertanam di dalamnya','Ditemukan lebih dari satu header EXE di dalam file. Pola dropper yang membawa muatan kedua.');
+  const rs=secs.find(s=>/^\.rsrc$/i.test(s.name));
+  if(rs&&rs.rawsize>65536&&rs.ent>7.4&&rs.rawsize>L*0.4)add('medium','Resource besar dan terenkripsi','Bagian resource '+fmt(rs.rawsize)+' dengan entropi '+rs.ent.toFixed(2)+'. Dipakai untuk menyembunyikan muatan.');
+
+  /* --- impor: tiap kategori satu temuan --- */
+  const inj=any(PE_INJECT);
+  if(inj.length>=2)add('high','Pola penyuntikan proses','Mengimpor '+inj.slice(0,6).join(', ')+'. Kombinasi ini dipakai untuk menyusup atau menggantikan isi program lain (process injection atau hollowing).');
+  const kl=any(PE_KEYLOG);
+  if(kl.includes('setwindowshookex')&&(has('getasynckeystate')||has('getkeyboardstate')))add('medium','Pola perekam ketikan','Memasang hook papan ketik dan membaca status tombol: ' + kl.join(', ') + '. Aplikasi sah seperti pengatur pintasan juga bisa begini.');
+  else if(kl.length>=3)add('low','Banyak fungsi pembaca papan ketik',kl.join(', ')+'.');
+  const ad=any(PE_ANTIDBG);
+  if(ad.length>=2)add('medium','Pemeriksaan debugger',ad.join(', ')+'. Dipakai untuk menolak dianalisis, tetapi software berlisensi juga memakainya.');
+  else if(ad.length===1)add('low','Memeriksa apakah sedang di-debug',ad[0]+'.');
+  const cr=any(PE_CRYPT),fw=any(PE_FILEWALK),fm=any(PE_FILEMOD);
+  if(cr.length&&fw.length&&fm.length)add('medium','Kombinasi enkripsi dan penelusuran file','Memakai fungsi enkripsi ('+cr.slice(0,2).join(', ')+'), menelusuri folder, dan mengubah file. Sama seperti pola ransomware, tetapi juga dipakai aplikasi cadangan dan enkripsi yang sah.');
+  const dl=any(PE_DOWNLOAD),ex=any(PE_EXEC);
+  if(dl.length&&ex.length&&has('urldownloadtofile'))add('medium','Pola pengunduh lalu menjalankan','URLDownloadToFile bersama '+ex.slice(0,2).join(', ')+'. Pola dropper klasik.');
+  if(has('adjusttokenprivileges')&&/SeDebugPrivilege/.test(txt))add('medium','Meminta hak debug sistem','AdjustTokenPrivileges bersama SeDebugPrivilege, dipakai untuk mengakses proses lain.');
+  const ps=any(PE_PERSIST);
+  if(ps.length>=3)add('low','Mengubah registry atau layanan',ps.join(', ')+'. Wajar bagi installer, tetapi juga cara malware bertahan.');
+
+  /* --- TLS callback --- */
+  const tls=P.dd(9);
+  if(tls.rva){
+    const o=P.rva2off(tls.rva),w=P.p64?8:4;
+    if(o>=0){
+      const cbva=w===8?(P.r32(o+24)+P.r32(o+28)*4294967296):P.r32(o+12);
+      const co=cbva?P.rva2off(cbva-P.imageBase):-1;
+      if(co>=0){let n=0;for(let k=0;k<8;k++){const v=w===8?(P.r32(co+k*8)+P.r32(co+k*8+4)):P.r32(co+k*4);if(!v)break;n++;}
+        if(n)add('low','Kode berjalan sebelum program utama (TLS callback)',n+' callback. Teknik anti-debug umum, tetapi runtime beberapa bahasa pemrograman juga memakainya.');}
+    }
+  }
+
+  /* --- cap waktu --- */
+  if(P.ts>Date.now()/1000+86400)add('low','Cap waktu kompilasi di masa depan','Tanggal di header program belum terjadi. Bisa dipalsukan atau diacak.');
+
+  /* --- string (ASCII dan UTF-16) --- */
+  const strs=asciiStrings(u.subarray(0,8*1048576),2000000)+'\n'+utf16Strings(u.subarray(0,8*1048576),1000000);
+  for(const r of PE_STR)if(r.re.test(strs))add(r.sev,r.t,r.d);
+  for(const r of PE_STR_MULTI){const hit=r.res.filter(re=>re.test(strs));if(hit.length>=r.min)add(r.sev,r.t,r.d+' ('+hit.length+' penanda)');}
+
+  /* --- ringkasan --- */
+  add('info','Ringkasan program Windows',
+    (P.p64?'64-bit':'32-bit')+' '+(isDll?'DLL':'EXE')+(clr?' (.NET)':'')+', '+secs.length+' section, '+imp.total+' impor dari '+imp.dlls.length+' DLL. Entropi section: '+secInfo.join(', ')+'.');
+  if(signed)add('info','Ada tanda tangan digital (belum diverifikasi)','Tanda tangan ada di berkas, tetapi pemindai ini tidak memeriksa keabsahannya. Tanda tangan bisa dicuri, dan program bertanda tangan tetap bisa berbahaya.');
+}
 
 /* ---------- pemindaian file ---------- */
 async function scanFile(file){
@@ -354,11 +568,7 @@ async function scanFile(file){
 
   /* PE */
   if(kind==='pe'){
-    const found=PE_APIS.filter(a=>txt.includes(a));
-    const inj=found.filter(a=>['VirtualAllocEx','WriteProcessMemory','CreateRemoteThread'].includes(a));
-    if(inj.length>=2)add('high','Pola penyuntikan proses','Memakai '+inj.join(', ')+', kombinasi yang dipakai untuk menyusup ke program lain.');
-    const other=found.filter(a=>!inj.includes(a));
-    if(other.length)add('low','Memanggil fungsi sistem sensitif',other.join(', ')+'. Aplikasi sah juga bisa memakainya.');
+    try{analyzePE(buf,u,add,txt);}catch(e){add('info','Analisis program mendalam gagal','Struktur file tidak wajar atau rusak, jadi hanya pemeriksaan umum yang dipakai.');}
   }
 
   /* arsip */
@@ -384,8 +594,7 @@ async function scanFile(file){
   /* entropi */
   if(!compressed&&kind!=='zip'&&kind!=='pdf'){
     const ent=entropy(u.subarray(0,Math.min(u.length,1048576)));
-    if(kind==='pe'&&ent>7.2)add('medium','File terkemas atau terenkripsi','Entropi '+ent.toFixed(2)+' dari 8. Packer dipakai malware untuk menyembunyikan kode, tetapi juga oleh sebagian software sah.');
-    else if(kind==='unknown'&&ent>7.6&&u.length>2048)add('low','Data terenkripsi atau terkompresi tidak dikenal','Entropi '+ent.toFixed(2)+' dari 8.');
+    if(kind==='unknown'&&ent>7.6&&u.length>2048)add('low','Data terenkripsi atau terkompresi tidak dikenal','Entropi '+ent.toFixed(2)+' dari 8.');
     else if(kind==='text'&&ent>5.6&&u.length>2000)add('low','Teks sangat acak','Entropi '+ent.toFixed(2)+'. Skrip yang diobfuscasi biasanya setinggi ini.');
   }
   return finish(file,f,h256,h1,label);
